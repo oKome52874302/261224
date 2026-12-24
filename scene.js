@@ -54,7 +54,10 @@ function pose(O,s){O.g.visible=!!s;if(!s)return;const x=s.x,z=s.z,ph=(x*1.7+z*1.
  for(const[S,a,e,h]of[['R',shR,eR,hand],['L',shL,eL,hL]]){limb(O['ua'+S],e,a);limb(O['sl'+S],a.clone().lerp(e,.55),a);limb(O['fa'+S],h,e);O['ha'+S].position.copy(h)}
  for(const[S,q]of[['R',-1],['L',1]]){const sw=Math.sin(ph+(q>0?Math.PI:0)),f=at(q*.25,.05+Math.max(0,sw)*.07,sw*.17),hp=at(q*.09,.88-cr,0),kn=mid(hp,f,V(q*.03,.02,.12)),an=f.clone().add(V(0,.05,-.04));limb(O['th'+S],kn,hp);limb(O['st'+S],hp.clone().lerp(kn,.55),hp);limb(O['cf'+S],an,kn);limb(O['sk'+S],an,an.clone().lerp(kn,.3));O['ft'+S].position.copy(f).add(V(0,0,.05))}
  O.sd.position.set(x,.012,z)}
-const SH=new T3.Group();scn.add(SH);{const c=add(new T3.ConeGeometry(.062,.13,14,1,true),new T3.MeshBasicMaterial({color:'#fff',side:2}),SH);c.rotation.x=Math.PI/2;c.position.z=-.06;const k=add(new T3.SphereGeometry(.03,12,8),new T3.MeshBasicMaterial({color:'#ffe9c2'}),SH);k.position.z=.03;const o=add(new T3.ConeGeometry(.08,.17,14,1,true),new T3.MeshBasicMaterial({color:'#06191b',side:1}),SH);o.rotation.x=Math.PI/2;o.position.z=-.04}
+let SO;const SH=new T3.Group();
+// 操作ガイドの床の印
+const mark=new T3.Group();{const m=new T3.MeshBasicMaterial({color:'#ffe14d',transparent:true,opacity:.9,depthWrite:false}),r=add(new T3.RingGeometry(.34,.44,40),m,mark),d=add(new T3.CircleGeometry(.14,24),m,mark);r.rotation.x=d.rotation.x=-Math.PI/2}mark.visible=false;scn.add(mark);
+scn.add(SH);{const c=add(new T3.ConeGeometry(.062,.13,14,1,true),new T3.MeshBasicMaterial({color:'#fff',side:2}),SH);c.rotation.x=Math.PI/2;c.position.z=-.06;const k=add(new T3.SphereGeometry(.03,12,8),new T3.MeshBasicMaterial({color:'#ffe9c2'}),SH);k.position.z=.03;const o=SO=add(new T3.ConeGeometry(.08,.17,14,1,true),new T3.MeshBasicMaterial({color:'#06191b',side:1}),SH);o.rotation.x=Math.PI/2;o.position.z=-.04}
 const ssd=blob(.13), trail=[...Array(12).keys()].map(i=>add(new T3.SphereGeometry(.045-.003*i,8,6),new T3.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.5-.038*i,depthWrite:false})));
 const RG=add(new T3.RingGeometry(.9,1,40),new T3.MeshBasicMaterial({color:'#ffe14d',transparent:true,opacity:.95,side:2,depthTest:false}));RG.visible=false;
 const MR=racket('#ff6a4d');cam.add(MR);
@@ -71,9 +74,9 @@ function size(el){const w=el.clientWidth||300,h=el.clientHeight||300,p=w/h<1;if(
 function draw(s,ar){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.pt,s.yw,0);const fv=BF+clamp((s.pt-.12)/.6,0,1)*20;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix()} // 見上げるほど視野を広げ、床と壁を残す
  pose(OP[0],s.op[0]);pose(OP[1],s.op[1]);pose(MT,s.mt);if(s.mt&&hyp(-s.mt.x-s.px,-s.mt.z-s.pz-.1)<.75)MT.g.visible=false;
  {const t=typeof mode!='undefined'&&mode!='home'&&S?.tag;tag(0,t&&t.os[0],s.op[0],1,s);tag(1,t&&t.os[1],s.op[1],1,s);tag(2,t&&t.m,s.mt,-1,s)}
- SH.position.set(...s.s);SH.scale.setScalar(clamp(cam.position.distanceTo(SH.position)*.24,1,2.3));SH.lookAt(s.s[0]+s.v[0],s.s[1]+s.v[1],s.s[2]+s.v[2]+1e-4);ssd.position.set(s.s[0],.014,s.s[2]);
+ SH.position.set(...s.s);{const d=cam.position.distanceTo(SH.position);SH.scale.setScalar(clamp(d*.24,.8,2.3));SO.visible=d>1.8}SH.lookAt(s.s[0]+s.v[0],s.s[1]+s.v[1],s.s[2]+s.v[2]+1e-4);ssd.position.set(s.s[0],.014,s.s[2]);
  trail.forEach((m,i)=>{const d=(i+1)*.016;m.position.set(s.s[0]-s.v[0]*d,s.s[1]-s.v[1]*d,s.s[2]-s.v[2]*d);m.visible=hyp(...s.v)>5});
  RG.visible=s.rg>=0;if(RG.visible){RG.position.copy(SH.position);RG.quaternion.copy(cam.quaternion);RG.scale.setScalar(.1+s.rg*.9)}
- const q=s.ms;MR.position.set(.3-q*.2,-.7+q*.46,-.8-q*.1);MR.rotation.set(-.5-q*.7,-.35,-.35+q*.7);
+ const q=s.ms;{const h=typeof hand!='undefined'&&hand=='l'?-1:1,w=clamp(cam.aspect*1.9,.8,1.25),sc=cam.aspect>.62?.78:1;MR.scale.set(sc*h,sc,sc);MR.position.set(h*(.3*w-q*.2),-.74+q*.5,-.86-q*.06);MR.rotation.set(-.5-q*.7,h*-.35,h*(-.35+q*.7))}
  arrow.visible=!!ar;if(ar){const n=V(...s.op[s.ai].n).normalize();arrow.position.copy(OP[s.ai].rk.position);arrow.setDirection(n)}
  ren.render(scn,cam)}

@@ -3,6 +3,7 @@
 <title>コート目線バドミントン</title>
 <meta name="description" content="自分の目線だけで戦う3Dバドミントン。ルームIDで友だちと対戦できます。">
 <meta property="og:title" content="コート目線バドミントン"><meta property="og:description" content="自分の目線だけで戦う3Dバドミントン。ルームIDで友だちと対戦できます。">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0a2427"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
@@ -43,6 +44,9 @@ h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:ke
 .row{display:grid;grid-template-columns:3.6em 1fr;align-items:center;gap:8px;font-size:15px}summary{min-height:36px;line-height:36px;font-size:15px;font-weight:700;cursor:pointer}details .seg{margin-top:6px}
 #opn,#lob{display:grid;gap:10px}.jn{display:flex;gap:8px}.jn>*{flex:1}.nmr{display:grid;grid-template-columns:3.6em 1fr;align-items:center;gap:8px;font-size:15px;margin-bottom:10px}#oid,#onm{height:52px;border-radius:14px;border:2px solid var(--dim);background:#0a2427;color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;padding:0 14px;flex:2}#lob{text-align:center}#mem{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:14px}#mem>div{display:grid;gap:6px;align-content:start}.mb{display:block;width:100%;min-height:44px;line-height:44px;padding:0 12px;border-radius:10px;background:#2a5356;font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb.pk{background:var(--ink);color:#0a2427}.mb.cpu{background:none;box-shadow:inset 0 0 0 2px #2a5356;color:var(--dim);font-weight:500}#hs{display:grid;gap:8px}#hs p,#gwt{font-size:14px;line-height:1.5}#hs .go{padding:10px;font-size:17px}#lob>span{font-size:14px}#rid{font-size:46px;line-height:1;letter-spacing:.06em}#ost{font-size:14px;line-height:1.5;margin-top:8px}#ost:empty{display:none}#ost.bad{color:#ffb6a5}#onl button:disabled,#again:disabled{opacity:.55}
 #md button,#dr button{font-size:14px;padding:0}#dr button{font-size:13px}#drh{font-size:14px;line-height:1.5;margin-top:8px;min-height:3em}
+.jn.sm button{background:#0a2427b0;border-radius:11px;font-size:14px;padding:6px 10px;line-height:1.3}.jn.sm #btut.new{background:#ffe14d;color:#17302f;flex:2}#tutm{font-size:15px;font-weight:700}
+.lh #zone{left:auto;right:0}.lh #flick{right:auto;left:0}.lh #stick{left:auto;right:24px}.lh #pad{right:auto;left:12px}
+@media(orientation:landscape) and (max-height:520px){#home{padding-top:14px;background:#0a2427d9}#home>div{max-width:820px;grid-template-columns:1fr 1fr;column-gap:26px;gap:8px 26px;align-items:start}#home>div>*{grid-column:1}#home h1{font-size:26px}#home .how,#home details,#home #bstart,#home #tutm,#home #onl,#home #drl{grid-column:2}#home .how{grid-row:1/4}#home #bstart{grid-row:6}#home details{grid-row:5}#home #onl,#home #drl{grid-row:4}}
 .how{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;line-height:1.5;color:var(--dim)}.how b{color:var(--ink)}
 #pause{background:#0a2427e8;align-items:center;justify-content:center;gap:12px}#pause button{width:min(300px,90%)}
 </style></head><body>
@@ -55,17 +59,21 @@ h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:ke
  <div id="home"><div>
   <h1>コート目線<wbr>バドミントン</h1>
   <p>見えるのは自分の視界だけ。相手のラケット面を読んで、先に動く。</p>
+  <div class="jn sm"><button id="btut"></button><button id="brec">成長の記録</button></div>
   <div class="seg" id="md"></div><div class="row"><b>レベル</b><div class="seg" id="lv"></div></div><div class="row" id="ptr"><b>点数</b><div class="seg" id="pt"></div></div>
   <div id="drl" hidden><div class="seg" id="dr"></div><p id="drh"></p></div>
   <div id="onl" hidden><label class="nmr"><b>名前</b><input id="onm" maxlength="8" autocomplete="off" placeholder="8文字まで（なくても可）"></label><div id="opn"><button class="go" id="omk">ルームを作る</button><div class="jn"><input id="oid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたのルームID" aria-label="ルームID"><button class="line" id="ojn">入る</button></div></div>
    <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div id="mem"></div><div id="hs" hidden><p id="ohn"></p><div class="jn"><button class="go" id="ogs">シングルス</button><button class="go" id="ogd">ダブルス</button></div></div><p id="gwt" hidden>ホストが始めるのを待っています。レベルと点数はホストの設定になります。</p><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p></div>
-  <details><summary>打ち方の設定</summary><div class="seg" id="tm"></div><div class="seg" id="ct"></div></details>
-  <div class="how"><b>左</b><span>スティックで移動（PCはWASD）</span><b>右</b><span>打ちたい方向へフリック。上＝奥、下＝前、斜め＝角、タップ＝強打。<span id="hw"></span>（PCは U I O / J K L / M , .）</span><b>触らない</b><span>見送り。アウトと思ったら触らない</span></div>
+  <details><summary>打ち方の設定</summary><div class="seg" id="tm"></div><div class="seg" id="ct"></div><div class="seg" id="hd"></div></details>
+  <div class="how"><b>移動</b><span><span id="hl">左</span>下のスティック（PCはWASD）</span><b>打つ</b><span><span id="hr">右</span>側で、打ちたい方向へフリック。上＝奥、下＝前、斜め＝角、タップ＝強打。<span id="hw"></span>（PCは U I O / J K L / M , .）</span><b>触らない</b><span>見送り。アウトと思ったら触らない</span></div>
+  <p id="tutm" hidden>操作ガイドはこれで終わりです。まずはレベル1のシングルスから。</p>
   <button class="go" id="bstart" disabled>読み込み中</button>
  </div></div>
  <div id="pause" hidden><h2>一時停止中</h2><button class="go" id="bres">続ける</button><button class="line" id="bsnd">音 ON</button><button class="line" id="bend">ここで終えて振り返る</button><button class="line" id="bquit">最初の画面へ</button></div>
 </div>
+<div id="rec" hidden><div><div class="rch"><h2>成長の記録</h2><button class="line" id="rcx">閉じる</button></div><div id="rcb"></div><button class="line" id="rcd">記録を消す</button><p class="axn">記録は、このブラウザの中だけに残ります。</p></div></div>
 <style>
+#rec{position:fixed;inset:0;overflow-y:auto;background:var(--bg);padding:max(20px,env(safe-area-inset-top)) max(16px,5vw) 30px;z-index:5}#rec>div{max-width:680px;margin:auto}.rch{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.rch h2{font-size:26px;font-weight:900}#rec h3{margin:26px 0 4px}#rec svg{display:block;width:100%}#rec svg text{font:500 25px "Zen Kaku Gothic New",sans-serif;fill:#b9cfca;stroke:none}.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.rk .n{font-size:46px;line-height:1.1;display:block}.rk small{font-size:20px}.rk span{font-weight:700;font-size:14px}.rk p{font-size:13px;color:var(--dim);line-height:1.45}.ax i.tx{height:26px;font-style:normal}.ax i.tx em{position:absolute;right:10px;top:4px;font:700 13px/18px "Zen Kaku Gothic New",sans-serif;text-shadow:0 1px 3px #000}.rl>div{display:grid;grid-template-columns:3em minmax(0,1fr) auto 2.6em;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.rl .n{font-size:22px}#rcd{margin:26px 0 8px}
 #rev{position:fixed;inset:0;overflow-y:auto;background:var(--bg)}
 #rev>*{padding:22px max(16px,calc((100% - 1000px)/2))}
 #top{background:var(--deep);padding-top:max(24px,env(safe-area-inset-top))!important}
@@ -89,17 +97,18 @@ h3{font-size:21px;font-weight:900;line-height:1.3}
   <div id="step"><button id="pv">前の球</button><p id="sn"></p><button id="nx">次の球</button></div>
   <div id="duo"><div><div id="rv"></div><div id="scr"><button id="rp">再生</button><input id="ss" type="range" min="0" max="1000" aria-label="リプレイ位置"><button id="ri">打つ瞬間</button></div></div><div id="map"></div></div>
   <div id="say" style="margin-top:14px"></div></div>
- <div id="act"><button class="go" id="again">もう一試合</button><button class="line" id="todr" hidden></button><button class="line" id="toh">設定を変える</button><small>配球の点数は、相手を動かす、打点を下げさせる、次の球への備え、安全性、読まれにくさの5つを、攻め・互角・守りの場面ごとに重みを変えて合わせた、このゲームの目安です。唯一の正解ではありません。このゲームの球は面の向きどおりに飛びます。実戦ではカットや直前の面の切り替えで外されることもあります。</small></div>
+ <div id="act"><button class="go" id="again">もう一試合</button><button class="line" id="lvup" hidden></button><button class="line" id="todr" hidden></button><button class="line" id="toh">設定を変える</button><small>配球の点数は、相手を動かす、打点を下げさせる、次の球への備え、安全性、読まれにくさの5つを、攻め・互角・守りの場面ごとに重みを変えて合わせた、このゲームの目安です。唯一の正解ではありません。このゲームの球は面の向きどおりに飛びます。実戦ではカットや直前の面の切り替えで外されることもあります。</small></div>
 </div>
 <script src="lib/three.min.js?v=7a7802bf"></script>
 <script src="physics.js?v=870e56a4"></script>
-<script src="scene.js?v=e69c09c9"></script>
-<script src="drill.js?v=0ccd99a5"></script>
-<script src="game.js?v=afa3340c"></script>
+<script src="scene.js?v=3e17883f"></script>
+<script src="drill.js?v=1d9d33fb"></script>
+<script src="game.js?v=46ce65c1"></script>
 <script src="config.js?v=fc09ec24"></script>
 <script src="lib/peerjs.min.js?v=0de07910"></script>
 <script src="p2p.js?v=ad9af603"></script>
 <script src="net.js?v=0611b64f"></script>
-<script src="appraise.js?v=74759d89"></script>
-<script src="review.js?v=0ee179b8"></script>
+<script src="appraise.js?v=8a771e12"></script>
+<script src="record.js?v=62b79511"></script>
+<script src="review.js?v=7699d715"></script>
 </body></html>

@@ -17,7 +17,7 @@ function worstReply(q,tight,team){let w=9,at=null;const h=q.y,z=Math.abs(q.z),X=
 function appraise(R,i){const s=R.shots[i],lv=LV[S.lvl],os=s.os,db=os.length>1,ov=S.net?PV*.9:lv.v,re=S.net?.25:lv.react;
  const off0=hyp(s.p.x-s.h.x,s.p.z-s.h.z),scene=s.from.y<1.05||off0>2.2?'守り':s.from.y>1.85&&off0<1.6||s.from.y>1.4&&s.from.z<2.4?'攻め':'互角',W=WT[scene];
  const mine=R.shots.slice(0,i).filter(q=>q.by==0&&!q.who&&q.cand).slice(-2),bad=s.bad??.4;
- const out=s.cand.map(c=>{const pts=path(s.from,c.v),T=pts[pts.length-1].t;
+ const out=(Array.isArray(s.cand)?s.cand:s.cand=[0,1,2].flatMap(r=>[-1,0,1].map(q=>choose(s.from,r,q,-1)))).map(c=>{const pts=path(s.from,c.v),T=pts[pts.length-1].t;
   // 相手それぞれが触れるまで。逆を突かれた分だけ出足が遅れる
   const rs=os.map(o=>{const d=hyp(c.tx-o.x,c.tz-o.z)||1,go=((o.vx||0)*(c.tx-o.x)+(o.vz||0)*(c.tz-o.z))/d,lag=clamp(-go/ov,-.4,1)*.22,bk=Math.abs(c.tz)-Math.abs(o.z)>1.8?.8:1,r=reachInfo(pts,o,-1,ov*bk,re+lag),it=intercept(pts,o,-1,ov*bk,re+lag); // 後ろへ下がる動きは遅くなる
    return{o,r,it,go,d,bk}});

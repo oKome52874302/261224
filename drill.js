@@ -30,3 +30,27 @@ function drillTips(all){const D=S.drill,T=[],g={};for(const R of S.rallies){cons
  if(D.k=='back'){const up=me.filter(o=>o.s.row==0),hi=me.filter(o=>o.s.from.y>1.95);if(up.length>1)T.push([8,'',`<b>奥へ上げ返した球が${up.length}本。</b>後衛は強打かドロップで攻めを続けます。`]);if(me.length&&hi.length<me.length*.6)T.push([7,'',`<b>高い打点で打てたのは${me.length}本中${hi.length}本。</b>上がった瞬間に下がり始めると、上から打てます。`])}
  if(D.k=='smash'){const f=S.rallies.filter(R=>R.win&&R.st[0].re==null).length;if(f>1)T.push([8,'',`<b>動き出せないまま決められた球が${f}本。</b>打たれる前に足を止めず、面が見えたら小さく一歩出します。`])}
  return T}
+
+// ---- はじめての人向けの操作ガイド ----
+// go=床の印まで動く  ball=[行,列]の球を返す  out=アウトの球を見送る
+const TUT=[
+ {go:[-1.7,2.4],t:'黄色い印まで動く',h:()=>keysUsed()?'WASDで動けます':(hand=='l'?'右':'左')+'下に指を置いて、動きたい方へ倒す'},
+ {go:[1.7,5.6],t:'後ろの印まで下がる',h:()=>'下へ倒すと後ろに下がる'},
+ {go:[0,3.4],t:'真ん中へ戻る',h:()=>'打った後はいつもここへ。ホームと呼ぶ場所'},
+ {ball:[0,0],t:'奥へ返す',h:()=>'反対側の画面を、上へはじく。早めに入れておけば自動で打つ',ok:s=>s.row==0},
+ {ball:[0,1],t:'角をねらって返す',h:()=>'斜めにはじくと、その方向の角へ飛ぶ',ok:s=>s.col!=0},
+ {ball:[2,-1],t:'前の球を拾う',h:()=>'手前に落ちる球。前へ動きながら、好きな方向へはじく',ok:()=>true},
+ {out:1,t:'見送る',h:()=>'次の球はコートの外に落ちる。はじかずに待つ'}];
+DR.tut={t:'操作ガイド',h:'',p:[0,3.4],o:[[0,-5]]};
+const keysUsed=()=>matchMedia('(pointer:fine)').matches&&!('ontouchstart'in window);
+function tutStep(){const s=S,D=s.drill,q=s.rallies[s.rallies.length-1];
+ if(q&&D.on!=null){const T=TUT[D.on],hit=q.shots.find(a=>!a.by),ok=T.out?!hit&&q.why!='返せなかった':!q.win&&hit&&T.ok(hit);if(ok)D.i++;else D.miss=(D.miss||0)+1;D.on=null}
+ if(D.i>=TUT.length)return tutEnd();const T=TUT[D.i];
+ Object.assign(s,{q:null,plan:null,mp:null,pts:null,last:null,call:null,live:false,netted:false,cd:0,nt:0,rg:-1,hold:0,side:1,srv:1});s.R={srv:1,sd:1,t0:s.t,snaps:[],shots:[]};paint();
+ if(T.go){s.ph='move';s.sh.y=-1;s.server=s.o=s.os[0];s.recv=s.p}
+ else{const o=s.os[0],at={x:rnd()*.4,y:2.35,z:-4.8,t:0},b=T.ball,c=b?choose(at,b[0],b[1],1):{...choose(at,0,0,1),v:solve(at,.7,7.75,'clear')};D.on=D.i;s.server=s.o=o;s.recv=s.p;s.feed={P:at,b:o,c,dx:at.x+.42,dz:at.z-.28};s.ph='set';s.phT=s.t+1.6*L.ts;s.set=[[s.p,0,3.4],[o,s.feed.dx,s.feed.dz]]}
+ say(`${T.t}`,(D.miss&&!T.go?'もう一度。':'')+T.h())}
+function tutTick(){const s=S,T=TUT[s.drill.i];mark.visible=s.ph=='move';if(s.ph!='move')return;mark.position.set(T.go[0],.02,T.go[1]);mark.scale.setScalar(1+.08*Math.sin(s.t*6));if(hyp(s.p.x-T.go[0],s.p.z-T.go[1])<.55){s.drill.i++;s.drill.miss=0;hitSnd(.3);tutStep()}}
+function tutEnd(){mark.visible=false;store.set('tut',1);show('home');tutUi();ost('');$('tutm').hidden=false}
+function tutStart(){const m=md;md='p';drill='tut';dbl=false;try{actx=actx||new(window.AudioContext||webkitAudioContext)();actx.resume()}catch{}const t=tm;tm='auto';S=null;inp.x=inp.z=0;newMatch({lv:0,pt:5,srv:1,drill:'tut'});S.back={md:m,tm:t};show('play')}
+const tutUi=()=>{const n=!store.get('tut',0);$('btut').classList.toggle('new',n);$('btut').textContent=n?'初めての人は、1分の操作ガイドから':'操作ガイドをもう一度'};
