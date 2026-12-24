@@ -39,6 +39,7 @@ function meHit(){const s=S,q=s.q,sh=s.sh;sh.z=off(sh.y,sh.z);const p={x:sh.x,y:s
  let v=c.v,er=null,b2=bad;if(tm=='self'){const at=ideal();er=at==null?0:(q.t-at)/L.ts;const o=clamp((Math.abs(er)-.07)/.16,0,1)*L.tw,g=er<0?-1:1;b2+=o*.7;
   v={vx:v.vx+g*o*.16*Math.abs(v.vz),vz:v.vz*(1-g*o*.08),vy:v.vy*(1-g*o*.08)}} // 早い=左へ引っかけて長め、遅い=右へ流れて短め(右利き)
  let jv=jitter(v,b2);if(!clears(p,jv)&&clears(p,c.v)&&(L.easy||q.row==0||b2<.8))jv=c.v; // 無理のない打点ならネットにしない
+ {const a=path(p,jv).pop(),b=path(p,c.v).pop();if(!isIn(a.x,a.z)&&isIn(b.x,b.z)&&(L.easy||b2<.55))jv=c.v} // ラインぎわを狙っても、良い打点ならアウトにしない
  launch(0,c,jv);Object.assign(s.R.shots[s.R.shots.length-1],{bad,er});if(er!=null){note(Math.abs(er)<=.07?'ぴったり':er<0?'早い':'遅い',.5);if(Math.abs(er)<=.07)hitSnd(1);try{navigator.vibrate?.(Math.abs(er)<=.07?25:10)}catch{}}s.ms=1;s.q=s.mp=null;paint();planOpp()}
 function badServe(e,srv,side){if(S.drill)return false;const sz=srv==0?-1:1,sx=srv==0?-side:side; // 対角のサービスコート
  return e.z*sz<SSL-.03||e.x*sx<-.03||(dbl&&e.z*sz>5.95)}
@@ -124,7 +125,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev
  if(mode=='play'){acc+=dt*L.ts;while(acc>=DT&&mode=='play'){tick(DT);acc-=DT}if(mode=='play'){draw(snap());edge()}}
  else if(mode=='home'){const t=now/1000,q=Math.sin(t*.9)*.5+.5;draw({px:-.5,pz:2.5,yw:.03,pt:-.2,rg:-1,op:[{x:.1,z:-1.9,r:[-.35,2.05,.3],n:[-.25,.15,1],w:1,k:-.45*q}],ai:0,mt:null,s:[-.25,2.45,-1.2],v:[0,-1.2,.2],ms:0})}
  else if(mode=='rev')revFrame(dt)}
-function show(m){mode=m;if(S?.net)put({pz:m=='pause'?1:null});if(m=='home'&&S?.net){S.net=false;netLeave()}stickOff();keys={};$('play').hidden=m=='rev';$('rev').hidden=m!='rev';$('home').hidden=m!='home';$('pause').hidden=m!='pause';$('edge').hidden=true;$('hud').hidden=$('ctl').hidden=m=='home';if(m=='home')say('');size($(m=='rev'?'rv':'view'))}
+// 試合中だけ拡大を止める。振り返りの画面では、文字を拡大して読めるようにしておく
+const vp=document.querySelector('meta[name=viewport]'),VP=vp.content;
+const zoomLock=on=>{const c=on?VP+',maximum-scale=1,user-scalable=no':VP;if(vp.content!==c)vp.content=c};
+for(const t of['touchstart','touchmove'])$('play').addEventListener(t,e=>{if(mode=='play'&&e.cancelable&&!e.target.closest('#hud button'))e.preventDefault()},{passive:false});
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>{if(mode!='rev')e.preventDefault()},{passive:false});
+function show(m){mode=m;zoomLock(m=='play'||m=='pause');if(S?.net)put({pz:m=='pause'?1:null});if(m=='home'&&S?.net){S.net=false;netLeave()}stickOff();keys={};$('play').hidden=m=='rev';$('rev').hidden=m!='rev';$('home').hidden=m!='home';$('pause').hidden=m!='pause';$('edge').hidden=true;$('hud').hidden=$('ctl').hidden=m=='home';if(m=='home')say('');size($(m=='rev'?'rv':'view'))}
 function start(){if(md=='o')return;dbl=md=='d'||(md=='p'&&!!DR[drill].d);try{actx=actx||new(window.AudioContext||webkitAudioContext)();actx.resume()}catch{}inp.x=inp.z=0;newMatch(md=='p'?{lv:lvi,pt:goal,srv:1,drill}:null);show('play')}
 function finish(){show('rev');openReview()}
 const seg=(id,a,cur,f)=>{const d=()=>{$(id).innerHTML=a.map(([v,t])=>`<button aria-pressed="${v==cur}">${t}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{cur=a[i][0];f(cur);d()})};d()};
@@ -149,9 +155,11 @@ seg('tm',[['auto','自動で打つ'],['self','タイミングも自分で']],tm,
 const howto=()=>$('hw').textContent=tm=='self'?'はじいた瞬間に振る。レベル1と2は、輪がシャトルに重なった時が振りどき':'早めに入れておけば、届いた時に自動で打つ';howto();
 const setCt=v=>{store.set('ct',ct=v);$('ctl').classList.toggle('fl',v=='flick');$('flick').hidden=v!='flick'};
 seg('ct',[['flick','フリックで打つ'],['pad','9マスを押す']],ct,setCt);setCt(ct);
+// はじいた向き→9マス。真上・真下は左右15度まで。少しでも斜めなら角(クロス)を狙う
+const flickTo=(dx,dy)=>{const v=Math.atan2(Math.abs(dx),Math.abs(dy))/D2R,c=v<15?0:Math.sign(dx),r=v>68?0:Math.sign(dy);return(r+1)*3+c+1};
 {const f=$('flick');let id=null,x,y,done; // 28px動いた時点で確定。離すのを待たない
  f.onpointerdown=e=>{e.preventDefault();id=e.pointerId;f.setPointerCapture(id);x=e.clientX;y=e.clientY;done=false};
- f.onpointermove=e=>{if(e.pointerId!==id||done)return;const dx=e.clientX-x,dy=e.clientY-y;if(hyp(dx,dy)<28)return;done=true;const a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4;press((Math.round(Math.sin(a))+1)*3+Math.round(Math.cos(a))+1)};
+ f.onpointermove=e=>{if(e.pointerId!==id||done)return;const dx=e.clientX-x,dy=e.clientY-y;if(hyp(dx,dy)<28)return;done=true;press(flickTo(dx,dy))};
  f.onpointerup=e=>{if(e.pointerId!==id)return;id=null;if(!done)press(4)};f.onpointercancel=()=>id=null}
 const kmap='uiojklm,.';const kv=()=>{inp.x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);inp.z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)};
 // 日本語入力中でも効くよう、文字ではなくキーの位置で読む

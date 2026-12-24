@@ -33,11 +33,14 @@ function solve(p,tx,tz,kind){
  const c=sp*Math.cos(a)/D;return{vx:(tx-p.x)*c,vy:sp*Math.sin(a),vz:(tz-p.z)*c}}
 function path(p,v){const s={...p,...v},o=[];let t=0,n=0;while(s.y>0&&n<700){if(n%2==0)o.push({t,x:s.x,y:s.y,z:s.z});step(s,DT);t+=DT;n++}o.push({t,x:s.x,y:0,z:s.z});return o}
 // 行 0=奥 1=中 2=前 / 列 -1..1 / side: 飛ばす先のzの符号
+const CROSS={clear:.35,lob:.45,smash:.45,push:1.5,drive:1.3,drop:.3,block:.35,net:.35};
 function choose(p,row,col,side){const h=p.y,dz=Math.abs(p.z);let kind,d;
  if(row==0){kind=h>1.9?'clear':'lob';d=6.05}
  else if(row==1){if(h>1.4&&dz<2.6){kind='push';d=5.2}else if(h>1.95){kind='smash';d=4.7}else{kind='drive';d=5.3}}
  else{kind=h>1.8&&dz>2.2?'drop':dz<2.8?'net':'block';d=kind=='net'?1.05:1.6}
- const tx=col*CX,tz=side*d;return{kind,row,col,tx,tz,v:solve(p,tx,tz,kind)}}
+ // クロスはサイドラインぎりぎり・浅めに落として角度をつける。まっすぐに近いほど元の狙いに戻る
+ const k=col?clamp((Math.abs(col*CX-p.x)-1.2)/1.8,0,1):0;d-=k*(CROSS[kind]||0);
+ const tx=col*(CX+k*(HW-.16-CX)),tz=side*d;return{kind,row,col,tx,tz,v:solve(p,tx,tz,kind)}}
 // 守る側が間に合うか。slack=余裕(秒), need=動く距離, h=触れる高さ
 function reachInfo(pts,q,side,vmax,react){let slack=-9,need=0,h=0,first=null;
  for(const a of pts){if(a.z*side<.1||a.y>HMAX||a.y<.15)continue;const d=Math.max(0,hyp(a.x-q.x,a.z-q.z)-1.1),s=a.t-react-d/vmax;
