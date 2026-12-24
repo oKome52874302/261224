@@ -60,11 +60,17 @@ const RG=add(new T3.RingGeometry(.9,1,40),new T3.MeshBasicMaterial({color:'#ffe1
 const MR=racket('#ff6a4d');cam.add(MR);
 const arrow=new T3.ArrowHelper(V(0,0,1),V(0,0,0),1.1,'#ff3d1f',.28,.2);arrow.visible=false;scn.add(arrow);
 let BF=70;
+// 名札。ラケットと球の邪魔をしないよう足元に置き、遠くても同じ大きさで見せる
+const TAGS=['#ff6a4d','#ff6a4d','#5aa9f5'].map(c=>{const m=new T3.Sprite(new T3.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false}));m.visible=false;m.renderOrder=5;m.userData={c,t:''};scn.add(m);return m});
+function tag(i,t,b,g,s){const m=TAGS[i];m.visible=!!(t&&b);if(!m.visible)return;const x=g*b.x,z=g*b.z,d=Math.max(.5,hyp(x-s.px,z-s.pz-.1));if(d<1.1||z>s.pz-.3){m.visible=false;return}
+ if(m.userData.t!==t){m.userData.t=t;let w=0;const f='900 44px "Zen Kaku Gothic New","Hiragino Sans",sans-serif',k=document.createElement('canvas').getContext('2d');k.font=f;w=Math.ceil(k.measureText(t).width)+44;m.material.map?.dispose();m.material.map=tex(w,68,(q,W,H)=>{q.fillStyle='rgba(10,36,39,.82)';q.beginPath();q.moveTo(16,0);q.arcTo(W,0,W,H,16);q.arcTo(W,H,0,H,16);q.arcTo(0,H,0,0,16);q.arcTo(0,0,W,0,16);q.fill();q.fillStyle=m.userData.c;q.fillRect(14,H-10,W-28,5);q.font=f;q.fillStyle='#fbf6ea';q.textAlign='center';q.textBaseline='middle';q.fillText(t,W/2,H/2-2)});m.material.map.minFilter=T3.LinearFilter;m.material.needsUpdate=true;m.userData.a=w/68}
+ const h=d*Math.tan(cam.fov*Math.PI/360)*2*24/(ren.domElement.clientHeight||700);m.scale.set(h*m.userData.a,h,1);m.position.set(x,.02-h*.7,z)}
 function size(el){const w=el.clientWidth||300,h=el.clientHeight||300,p=w/h<1;if(ren.domElement.parentNode!==el)el.appendChild(ren.domElement);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=BF=p?70:52;
  const off=el.id=='view'?h*(p?.13:.08):0;cam.setViewOffset(w,h,0,off,w,h);cam.updateProjectionMatrix()}
 // s:{px,pz,yw,pt,ox,oz,r,n,w,k,s:[x,y,z],v:[..],ms}
 function draw(s,ar){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.pt,s.yw,0);const fv=BF+clamp((s.pt-.12)/.6,0,1)*20;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix()} // 見上げるほど視野を広げ、床と壁を残す
  pose(OP[0],s.op[0]);pose(OP[1],s.op[1]);pose(MT,s.mt);if(s.mt&&hyp(-s.mt.x-s.px,-s.mt.z-s.pz-.1)<.75)MT.g.visible=false;
+ {const t=typeof mode!='undefined'&&mode!='home'&&S?.tag;tag(0,t&&t.os[0],s.op[0],1,s);tag(1,t&&t.os[1],s.op[1],1,s);tag(2,t&&t.m,s.mt,-1,s)}
  SH.position.set(...s.s);SH.scale.setScalar(clamp(cam.position.distanceTo(SH.position)*.24,1,2.3));SH.lookAt(s.s[0]+s.v[0],s.s[1]+s.v[1],s.s[2]+s.v[2]+1e-4);ssd.position.set(s.s[0],.014,s.s[2]);
  trail.forEach((m,i)=>{const d=(i+1)*.016;m.position.set(s.s[0]-s.v[0]*d,s.s[1]-s.v[1]*d,s.s[2]-s.v[2]*d);m.visible=hyp(...s.v)>5});
  RG.visible=s.rg>=0;if(RG.visible){RG.position.copy(SH.position);RG.quaternion.copy(cam.quaternion);RG.scale.setScalar(.1+s.rg*.9)}

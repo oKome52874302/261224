@@ -55,16 +55,21 @@ function netLobby(){if(!LINK.room||!LINK.me)return;const R=roster(),key=JSON.str
  $('ogs').disabled=R.length!=2;$('ogd').disabled=R.length<2;$('ohn').textContent=R.length<2?'相手が入ると始められます。':R.length==2?'シングルスか、CPUを2人入れたダブルスを選べます。':R.length==3?'ダブルスの空き1人はCPUが入ります。名前を押すとチームを移せます。':'4人そろいました。名前を2人続けて押すと、チームを入れ替えられます。'}
 
 // ---- 試合を始める ----
-function netHostStart(db,sl){const c={gm:LINK.gm+1,lv:lvi,pt:goal,srv:Math.random()<.5?0:1,db:db?1:0,sl};if(LINK.cfg&&LINK.keep){c.lv=LINK.cfg.lv;c.pt=LINK.cfg.pt}LINK.keep=false;put({cfg:c,run:1});netStart(c)}
+// 席の人の名前。名前なしの人は部屋での番号で呼ぶ
+const nmOf=x=>{if(!x)return'';if(x==='ai')return'CPU';const R=roster(),i=R.findIndex(a=>a[0]===x);return(R[i]&&R[i][2])||(i<0?'プレイヤー':'プレイヤー'+(i+1))};
+const nmClean=a=>[0,1,2,3].map(i=>typeof a?.[i]=='string'?a[i].replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').slice(0,8):'');
+// 名札と文章に使う名前を、自分から見た並びに直す
+function netTags(){const n=i=>LINK.sl[i]==='ai'?'CPU':LINK.nm[i]||'相手',t=1-teamMe();S.tag={m:S.dbl?n(LINK.slot^1):'',os:S.os.map((_,i)=>n(t*2+i))}}
+function netHostStart(db,sl){const c={gm:LINK.gm+1,lv:lvi,pt:goal,srv:Math.random()<.5?0:1,db:db?1:0,sl,nm:sl.map(x=>nmOf(x))};if(LINK.cfg&&LINK.keep){c.lv=LINK.cfg.lv;c.pt=LINK.cfg.pt}LINK.keep=false;put({cfg:c,run:1});netStart(c)}
 function hostGo(db){const R=roster(),mine=R.find(a=>a[0]===LINK.me),me=R.filter(a=>a[1]===mine[1]&&a!==mine).map(a=>a[0]),ot=R.filter(a=>a[1]!==mine[1]).map(a=>a[0]);
  if(!db){if(R.length!=2)return;return netHostStart(false,[LINK.me,null,R.find(a=>a!==mine)[0],null])}
  if(R.length<2)return;netHostStart(true,[LINK.me,me[0]||'ai',ot[0]||'ai',ot[1]||'ai'])}
 // ホストから配られた試合の設定を読む(ホスト以外)
 function netCfg(r){const c=r.cfg;if(!c||!Number.isInteger(c.gm)||!Array.isArray(c.sl)||c.sl.length!=4||!c.sl.every(x=>x===null||(typeof x=='string'&&x.length<80)))return;
- if(c.gm>LINK.gm&&r.run){const i=c.sl.indexOf(LINK.me);if(i<0){return}const lv=num(c.lv,4);netStart({gm:c.gm,lv:Math.max(0,Math.round(lv??0)),pt:[5,11,21].includes(c.pt)?c.pt:5,srv:c.srv===1?1:0,db:c.db===1?1:0,sl:c.sl})}
- else if(c.gm===LINK.gm&&S?.net)c.sl.forEach((x,i)=>{if(x==='ai'&&LINK.sl[i]!=='ai'&&i!==LINK.slot){LINK.sl[i]='ai';if(mode=='play')note('抜けた人の代わりにCPUが入ります',1.6)}})}
-function netStart(c){Object.assign(LINK,{gm:c.gm,cfg:c,sl:[...c.sl],slot:c.sl.indexOf(LINK.me),rm:0,cu:'',shs:[],beh:0,over:false,cueK:''});const now=performance.now();for(const q of LINK.seen.values())q.at=now;
- put({gm:c.gm,sh:null,rs:null,cu:null,rm:null,pz:null,q:null,gs:null,b:null});ost('');inp.x=inp.z=0;dbl=!!c.db;const T=LINK.slot>>1;LINK.f=T?-1:1;newMatch({lv:c.lv,pt:c.pt,srv:c.srv===T?0:1,net:true,odd:LINK.slot&1});show('play')}
+ if(c.gm>LINK.gm&&r.run){const i=c.sl.indexOf(LINK.me);if(i<0){return}const lv=num(c.lv,4);netStart({gm:c.gm,lv:Math.max(0,Math.round(lv??0)),pt:[5,11,21].includes(c.pt)?c.pt:5,srv:c.srv===1?1:0,db:c.db===1?1:0,sl:c.sl,nm:c.nm})}
+ else if(c.gm===LINK.gm&&S?.net)c.sl.forEach((x,i)=>{if(x==='ai'&&LINK.sl[i]!=='ai'&&i!==LINK.slot){LINK.sl[i]='ai';if(mode=='play')netTags(),note('抜けた人の代わりにCPUが入ります',1.6)}})}
+function netStart(c){Object.assign(LINK,{gm:c.gm,cfg:c,sl:[...c.sl],nm:nmClean(c.nm),slot:c.sl.indexOf(LINK.me),rm:0,cu:'',shs:[],beh:0,over:false,cueK:''});const now=performance.now();for(const q of LINK.seen.values())q.at=now;
+ put({gm:c.gm,sh:null,rs:null,cu:null,rm:null,pz:null,q:null,gs:null,b:null});ost('');inp.x=inp.z=0;dbl=!!c.db;const T=LINK.slot>>1;LINK.f=T?-1:1;newMatch({lv:c.lv,pt:c.pt,srv:c.srv===T?0:1,net:true,odd:LINK.slot&1});netTags();serveSay();show('play')}
 
 // ---- 席と体の対応 ----
 const teamMe=()=>LINK.slot>>1, slotOf=b=>b===S.p?LINK.slot:b===S.m?LINK.slot^1:(1-teamMe())*2+S.os.indexOf(b);
@@ -98,7 +103,7 @@ function netTick(dt){const s=S,now=performance.now();if(LINK.over)return;
  if(!LINK.room||LINK.dead)return netEnd(CLOSED.slice(0,-1));
  for(let i=0;i<4;i++){const id=LINK.sl[i];if(!id||id==='ai'||id===LINK.me||inMatch(id))continue;
   if(!s.dbl)return netEnd('相手が退出しました');if(id===LINK.hostId)return netEnd('ホストが退出しました');
-  if(LINK.host){LINK.sl[i]='ai';LINK.cfg={...LINK.cfg,sl:[...LINK.sl]};put({cfg:LINK.cfg});note('抜けた人の代わりにCPUが入ります',1.6)}}
+  if(LINK.host){LINK.sl[i]='ai';LINK.cfg={...LINK.cfg,sl:[...LINK.sl]};put({cfg:LINK.cfg});netTags();note('抜けた人の代わりにCPUが入ります',1.6)}}
  // みんなの位置
  if(s.ph!='set')for(let i=0;i<4;i++){const src=LINK.sl[i]&&!ownS(i)&&LINK.ps.get(srcOf(i));if(!src||src.gm!==LINK.gm||!src.b)continue;const a=src.b[i];if(!Array.isArray(a))continue;const x=num(a[0],4),z=num(a[1],8),o=bodyOf(i);if(x===null||z===null||!o)continue;
   const g=o===s.m?1:-1,tx=LINK.f*x,tz=g*Math.max(.45,g*LINK.f*z),k=1-Math.exp(-14*dt),ax=(tx-o.x)*k,az=(tz-o.z)*k;o.x+=ax;o.z+=az;o.vx+=(ax/dt-o.vx)*.1;o.vz+=(az/dt-o.vz)*.1}

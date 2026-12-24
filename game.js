@@ -15,7 +15,10 @@ function startRally(){if(S.drill)return drillRally();const s=S,even=s.score[s.sr
  const sx=s.srv==0?1:-1,A=s.srv==0?mine:s.os,B=s.srv==0?s.os:mine;s.server=A[sv];s.recv=B[rc];s.o=s.srv==0?s.recv:s.server;
  s.set.push([A[sv],.5*e*sx,2.5*sx],[B[rc],-1.1*e*sx,-(s.dbl?3.05:3.5)*sx]);if(s.dbl)s.set.push([A[1-sv],-.3*e*sx,4.7*sx],[B[1-rc],.9*e*sx,-4.8*sx]);
  s.R={srv:s.srv,sd:e,t0:s.t,snaps:[],shots:[]};hud();
- const meS=s.server==s.p,meR=s.recv==s.p;say(s.srv==0?(meS?'あなたのサーブ':'パートナーのサーブ'):'相手のサーブ',s.dbl&&s.srv==1?(meR?'受けるのはあなた':'受けるのはパートナー'):'')}
+ serveSay()}
+// サーブの案内。オンラインでは名前で呼ぶ
+function serveSay(){const s=S,meS=s.server==s.p,meR=s.recv==s.p,nm=b=>{const t=s.tag&&(b==s.m?s.tag.m:s.tag.os[s.os.indexOf(b)]);return t?escT(t):b==s.m?'パートナー':'相手'};say(meS?'あなたのサーブ':nm(s.server)+'のサーブ',s.dbl&&s.srv==1?'受けるのは'+(meR?'あなた':nm(s.recv)):'')}
+const escT=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=(a,b)=>{$('msg').innerHTML=a||b?`<b>${a}</b><span${a?'':' style="font-size:24px;font-weight:900"'}>${b||''}</span>`:''};
 function hud(){$('n0').textContent=S.drill?'成功':'あなた';$('n1').textContent=S.drill?'失敗':'相手';$('s0').textContent=S.score[0];$('s1').textContent=S.score[1];$('sv0').className=!S.drill&&S.srv==0?'on':'';$('sv1').className=!S.drill&&S.srv==1?'on':'';paint()}
 const paint=()=>[...$('pad').children].forEach((b,i)=>b.classList.toggle('on',!!S?.q&&S.q.i==i));
