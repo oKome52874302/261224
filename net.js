@@ -139,6 +139,7 @@ $('ogs').onclick=()=>hostGo(false);$('ogd').onclick=()=>hostGo(true);
 $('ocx').onclick=()=>{netLeave();ost('')};
 const RURL=()=>location.href.split('#')[0]+'#'+LINK.id;
 if(window.GAME_ROOM)$('ocp').textContent='招待リンクをコピー';
+if(window.GAME_ROOM&&!window.GAME_ROOM.relay)$('oip').hidden=false;
 $('ocp').onclick=()=>navigator.clipboard.writeText(window.GAME_ROOM?RURL():LINK.id).then(()=>ost((window.GAME_ROOM?'招待リンク':'ID')+'をコピーしました。'),()=>ost('コピーできませんでした。番号を直接伝えてください。'));
 setInterval(()=>{if(!LINK.room)return;put({pg:Math.round(performance.now())});if(mode=='home'){netLobby();if(!LINK.host&&LINK.hostId&&!alive(LINK.hostId)){netLeave();ost('ホストが部屋を閉じました。',true)}}netRev()},1000);
 // 招待リンク(#ルームID)から来た人は、IDを入れた状態で始める

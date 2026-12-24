@@ -2,11 +2,15 @@
 // 3人以上の時は全員がホストとつながり、ホストがほかの人の状態を中継する。
 // net.jsが使う「部屋」と同じ形(presence / onPeers / leave)を用意する
 (()=>{
+if(window.GAME_RELAY)return; // 中継所を使う時は、直接つなぐ通信は一切使わない
 const PRE='court-me-badminton-v2-';
 const cfg=window.GAME_PEER||{}; // 自分の接続サーバーを使う時は config.js で指定
 const fail=(code,message)=>Object.assign(new Error(message||''),{code});
 const TEXT={network:'接続サーバーにつながりませんでした。通信環境を確かめて、もう一度試してください。',rtc:'相手と直接つながりませんでした。どちらかがWi-Fiとモバイル通信を切り替えると、つながることがあります。',old:'このブラウザはオンライン対戦に対応していません。'};
+// 通信の部品は、直接つなぐ時だけ読み込む
+const load=()=>window.Peer?Promise.resolve():new Promise(ok=>{const s=document.createElement('script');s.src='lib/peerjs.min.js';s.onload=s.onerror=()=>ok();document.head.append(s)});
 async function join(id,host){
+ await load();
  if(!window.Peer||!window.RTCPeerConnection)throw fail('x',TEXT.old);
  const peer=host?new Peer(PRE+id,cfg):new Peer(cfg),links=new Map(),subs=[];let mine={},seen={},live=true,dirty=false;
  const obj=d=>d&&typeof d=='object'&&!Array.isArray(d);

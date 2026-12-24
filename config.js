@@ -1,3 +1,4 @@
-// 通信の設定。ふつうはこのままで使えます(PeerJSの無料の共用サーバーを使います)。
-// 自分で立てたPeerJSサーバーを使う場合だけ、次の行の // を外して書き換えてください。
-// window.GAME_PEER = { host: 'example.com', port: 443, path: '/', secure: true };
+// 通信の設定
+// 中継所(relay フォルダ)を公開したら、その住所を入れて、先頭の // を外す。
+// 入れると全員が中継所だけを通るので、参加者同士でIPアドレスが見えなくなる。
+// window.GAME_RELAY = 'wss://court-me-relay.あなたの名前.workers.dev';

@@ -63,7 +63,7 @@ h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:ke
   <div class="seg" id="md"></div><div class="row"><b>レベル</b><div class="seg" id="lv"></div></div><div class="row" id="ptr"><b>点数</b><div class="seg" id="pt"></div></div>
   <div id="drl" hidden><div class="seg" id="dr"></div><p id="drh"></p></div>
   <div id="onl" hidden><label class="nmr"><b>名前</b><input id="onm" maxlength="8" autocomplete="off" placeholder="8文字まで（なくても可）"></label><div id="opn"><button class="go" id="omk">ルームを作る</button><div class="jn"><input id="oid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたのルームID" aria-label="ルームID"><button class="line" id="ojn">入る</button></div></div>
-   <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div id="mem"></div><div id="hs" hidden><p id="ohn"></p><div class="jn"><button class="go" id="ogs">シングルス</button><button class="go" id="ogd">ダブルス</button></div></div><p id="gwt" hidden>ホストが始めるのを待っています。レベルと点数はホストの設定になります。</p><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p></div>
+   <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div id="mem"></div><div id="hs" hidden><p id="ohn"></p><div class="jn"><button class="go" id="ogs">シングルス</button><button class="go" id="ogd">ダブルス</button></div></div><p id="gwt" hidden>ホストが始めるのを待っています。レベルと点数はホストの設定になります。</p><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p><p id="oip" class="axn" hidden>オンライン対戦では、部屋を作った人と参加者の間でIPアドレスが伝わります。知っている人とだけ遊んでください。</p></div>
   <details><summary>打ち方の設定</summary><div class="seg" id="tm"></div><div class="seg" id="ct"></div><div class="seg" id="hd"></div></details>
   <div class="how"><b>移動</b><span><span id="hl">左</span>下のスティック（PCはWASD）</span><b>打つ</b><span><span id="hr">右</span>側で、打ちたい方向へフリック。上＝奥、下＝前、斜め＝角、タップ＝強打。<span id="hw"></span>（PCは U I O / J K L / M , .）</span><b>触らない</b><span>見送り。アウトと思ったら触らない</span></div>
   <p id="tutm" hidden>操作ガイドはこれで終わりです。まずはレベル1のシングルスから。</p>
@@ -104,10 +104,10 @@ h3{font-size:21px;font-weight:900;line-height:1.3}
 <script src="scene.js?v=3e17883f"></script>
 <script src="drill.js?v=1d9d33fb"></script>
 <script src="game.js?v=46ce65c1"></script>
-<script src="config.js?v=fc09ec24"></script>
-<script src="lib/peerjs.min.js?v=0de07910"></script>
-<script src="p2p.js?v=ad9af603"></script>
-<script src="net.js?v=0611b64f"></script>
+<script src="config.js?v=b91acc89"></script>
+<script src="relay.js?v=1de68c78"></script>
+<script src="p2p.js?v=2692abaf"></script>
+<script src="net.js?v=86c9e94c"></script>
 <script src="appraise.js?v=8a771e12"></script>
 <script src="record.js?v=62b79511"></script>
 <script src="review.js?v=7699d715"></script>
