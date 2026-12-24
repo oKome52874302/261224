@@ -41,7 +41,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}#play{position:fixe
 h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:keep-all}
 .seg{display:flex;gap:6px}.seg button{flex:1;border-radius:11px;background:#2a5356;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:#0a2427}
 .row{display:grid;grid-template-columns:3.6em 1fr;align-items:center;gap:8px;font-size:15px}summary{min-height:36px;line-height:36px;font-size:15px;font-weight:700;cursor:pointer}details .seg{margin-top:6px}
-#opn,#lob{display:grid;gap:10px}.jn{display:flex;gap:8px}.jn>*{flex:1}#oid{height:52px;border-radius:14px;border:2px solid var(--dim);background:#0a2427;color:var(--ink);font:700 17px/1 inherit;font-family:inherit;padding:0 14px;flex:2}#lob{text-align:center}#rid{font-size:58px;line-height:1;letter-spacing:.06em}#ost{font-size:14px;line-height:1.5;margin-top:8px}#ost:empty{display:none}#ost.bad{color:#ffb6a5}#onl button:disabled,#again:disabled{opacity:.55}
+#opn,#lob{display:grid;gap:10px}.jn{display:flex;gap:8px}.jn>*{flex:1}.nmr{display:grid;grid-template-columns:3.6em 1fr;align-items:center;gap:8px;font-size:15px;margin-bottom:10px}#oid,#onm{height:52px;border-radius:14px;border:2px solid var(--dim);background:#0a2427;color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;padding:0 14px;flex:2}#lob{text-align:center}#mem{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:14px}#mem>div{display:grid;gap:6px;align-content:start}.mb{display:block;width:100%;min-height:44px;line-height:44px;padding:0 12px;border-radius:10px;background:#2a5356;font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb.pk{background:var(--ink);color:#0a2427}.mb.cpu{background:none;box-shadow:inset 0 0 0 2px #2a5356;color:var(--dim);font-weight:500}#hs{display:grid;gap:8px}#hs p,#gwt{font-size:14px;line-height:1.5}#hs .go{padding:10px;font-size:17px}#lob>span{font-size:14px}#rid{font-size:46px;line-height:1;letter-spacing:.06em}#ost{font-size:14px;line-height:1.5;margin-top:8px}#ost:empty{display:none}#ost.bad{color:#ffb6a5}#onl button:disabled,#again:disabled{opacity:.55}
 #md button,#dr button{font-size:14px;padding:0}#dr button{font-size:13px}#drh{font-size:14px;line-height:1.5;margin-top:8px;min-height:3em}
 .how{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;line-height:1.5;color:var(--dim)}.how b{color:var(--ink)}
 #pause{background:#0a2427e8;align-items:center;justify-content:center;gap:12px}#pause button{width:min(300px,90%)}
@@ -57,8 +57,8 @@ h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:ke
   <p>見えるのは自分の視界だけ。相手のラケット面を読んで、先に動く。</p>
   <div class="seg" id="md"></div><div class="row"><b>レベル</b><div class="seg" id="lv"></div></div><div class="row" id="ptr"><b>点数</b><div class="seg" id="pt"></div></div>
   <div id="drl" hidden><div class="seg" id="dr"></div><p id="drh"></p></div>
-  <div id="onl" hidden><div id="opn"><button class="go" id="omk">ルームを作る</button><div class="jn"><input id="oid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたのルームID" aria-label="ルームID"><button class="line" id="ojn">入る</button></div></div>
-   <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p></div>
+  <div id="onl" hidden><label class="nmr"><b>名前</b><input id="onm" maxlength="8" autocomplete="off" placeholder="8文字まで（なくても可）"></label><div id="opn"><button class="go" id="omk">ルームを作る</button><div class="jn"><input id="oid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたのルームID" aria-label="ルームID"><button class="line" id="ojn">入る</button></div></div>
+   <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div id="mem"></div><div id="hs" hidden><p id="ohn"></p><div class="jn"><button class="go" id="ogs">シングルス</button><button class="go" id="ogd">ダブルス</button></div></div><p id="gwt" hidden>ホストが始めるのを待っています。レベルと点数はホストの設定になります。</p><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p></div>
   <details><summary>打ち方の設定</summary><div class="seg" id="tm"></div><div class="seg" id="ct"></div></details>
   <div class="how"><b>左</b><span>スティックで移動（PCはWASD）</span><b>右</b><span>打ちたい方向へフリック。上＝奥、下＝前、斜め＝角、タップ＝強打。<span id="hw"></span>（PCは U I O / J K L / M , .）</span><b>触らない</b><span>見送り。アウトと思ったら触らない</span></div>
   <button class="go" id="bstart" disabled>読み込み中</button>
@@ -91,15 +91,15 @@ h3{font-size:21px;font-weight:900;line-height:1.3}
   <div id="say" style="margin-top:14px"></div></div>
  <div id="act"><button class="go" id="again">もう一試合</button><button class="line" id="todr" hidden></button><button class="line" id="toh">設定を変える</button><small>配球の点数は、相手を動かす、打点を下げさせる、次の球への備え、安全性、読まれにくさの5つを、攻め・互角・守りの場面ごとに重みを変えて合わせた、このゲームの目安です。唯一の正解ではありません。このゲームの球は面の向きどおりに飛びます。実戦ではカットや直前の面の切り替えで外されることもあります。</small></div>
 </div>
-<script src="lib/three.min.js"></script>
-<script src="physics.js"></script>
-<script src="scene.js"></script>
-<script src="drill.js"></script>
-<script src="game.js"></script>
-<script src="config.js"></script>
-<script src="lib/peerjs.min.js"></script>
-<script src="p2p.js"></script>
-<script src="net.js"></script>
-<script src="appraise.js"></script>
-<script src="review.js"></script>
+<script src="lib/three.min.js?v=7a7802bf"></script>
+<script src="physics.js?v=870e56a4"></script>
+<script src="scene.js?v=3a099382"></script>
+<script src="drill.js?v=0ccd99a5"></script>
+<script src="game.js?v=b2ecca66"></script>
+<script src="config.js?v=fc09ec24"></script>
+<script src="lib/peerjs.min.js?v=0de07910"></script>
+<script src="p2p.js?v=ad9af603"></script>
+<script src="net.js?v=db9b41dc"></script>
+<script src="appraise.js?v=74759d89"></script>
+<script src="review.js?v=c5119102"></script>
 </body></html>

@@ -7,11 +7,11 @@ let L=LV[lvi], mode='home', S=null, inp={x:0,z:0}, keys={}, actx=null;
 const body=(x,z)=>({x,z,vx:0,vz:0}), at0=b=>({x:b.x,z:b.z});
 // p=自分 m=パートナー os=相手(1か2人) o=いま打つ相手。s.plan=相手側の打つ予定, s.mp=パートナーの打つ予定
 function newMatch(c){const l=c?c.lv:lvi;L=LV[l];PV=L.pv;HW=dbl?3.05:2.59;CX=dbl?2.55:2.2;const os=dbl?[body(-1,-3.4),body(1,-3.4)]:[body(0,-3.4)];
- S={dbl,net:!!c?.net,goal:c?c.pt:goal,score:[0,0],srv:c?c.srv:Math.random()<.5?0:1,rallies:[],t:0,p:body(0,3.4),m:dbl?body(1,4.5):null,os,o:os[0],pos:[0,0],att:[true,true],sh:{x:0,y:1,z:-2,vx:0,vy:0,vz:0},yw:0,pt:-.05,cd:0,nt:0,rg:-1,ms:0,q:null,n:0,hold:0,lvl:l,drill:c?.drill?{k:c.drill,deck:drillDeck(DR[c.drill])}:null};startRally()}
+ S={dbl,net:!!c?.net,odd:c?.odd||0,goal:c?c.pt:goal,score:[0,0],srv:c?c.srv:Math.random()<.5?0:1,rallies:[],t:0,p:body(0,3.4),m:dbl?body(1,4.5):null,os,o:os[0],pos:[0,0],att:[true,true],sh:{x:0,y:1,z:-2,vx:0,vy:0,vz:0},yw:0,pt:-.05,cd:0,nt:0,rg:-1,ms:0,q:null,n:0,hold:0,lvl:l,drill:c?.drill?{k:c.drill,deck:drillDeck(DR[c.drill])}:null};startRally()}
 function startRally(){if(S.drill)return drillRally();const s=S,even=s.score[s.srv]%2==0,e=even?1:-1; // 偶数はサーバーから見て右
  s.ph='set';s.phT=s.t+1;s.q=s.plan=s.mp=s.pts=s.last=s.call=null;s.live=s.netted=false;s.hold=0;s.cd=s.nt=0;s.rg=-1;s.side=e;s.att=[true,true];s.set=[];
  // ダブルス: pos[側]=右コートにいる人。サーブ側が得点した時だけ左右を入れ替える
- const pick=side=>s.dbl?(even?s.pos[side]:1-s.pos[side]):0, mine=[s.p,s.m], sv=pick(s.srv), rc=pick(1-s.srv);
+ const pick=side=>s.dbl?(even?s.pos[side]:1-s.pos[side]):0, mine=s.odd?[s.m,s.p]:[s.p,s.m], sv=pick(s.srv), rc=pick(1-s.srv);
  const sx=s.srv==0?1:-1,A=s.srv==0?mine:s.os,B=s.srv==0?s.os:mine;s.server=A[sv];s.recv=B[rc];s.o=s.srv==0?s.recv:s.server;
  s.set.push([A[sv],.5*e*sx,2.5*sx],[B[rc],-1.1*e*sx,-(s.dbl?3.05:3.5)*sx]);if(s.dbl)s.set.push([A[1-sv],-.3*e*sx,4.7*sx],[B[1-rc],.9*e*sx,-4.8*sx]);
  s.R={srv:s.srv,sd:e,t0:s.t,snaps:[],shots:[]};hud();
@@ -24,9 +24,9 @@ function hitSnd(p){if(!snd||!actx)return;const n=actx.sampleRate*.07|0,b=actx.cr
 const UPK={lob:1,clear:1,slong:1}, HARD={smash:1,drive:1,push:1};
 // ダブルスの自分の理想の位置。攻め=前後、守り=左右
 function homeMe(){const s=S;if(!s.dbl)return{x:0,z:3.4};if(s.att[0])return s.m.z>3.7?{x:0,z:2.6,f:'前'}:{x:0,z:4.8,f:'後ろ'};const r=s.m.x<0;return{x:r?1.4:-1.4,z:3.9,f:r?'右':'左'}}
-function launch(by,c,v,who=0){const s=S,sh=s.sh,from={x:sh.x,y:Math.max(.1,sh.y),z:sh.z};if(s.net&&by==0)netShot(c,from,v);Object.assign(sh,from,v);s.pts=path(from,v);s.hold=0;s.tHit=s.t;s.last=by;s.ph='rally';s.live=true;s.netted=false;
+function launch(by,c,v,who=0){const s=S,sh=s.sh,from={x:sh.x,y:Math.max(.1,sh.y),z:sh.z};Object.assign(sh,from,v);s.pts=path(from,v);s.hold=0;s.tHit=s.t;s.last=by;s.ph='rally';s.live=true;s.netted=false;
  const e=s.pts[s.pts.length-1],h=homeMe();s.R.shots.push({by,who,t:s.t,kind:c.kind,row:c.row,col:c.col,tx:c.tx,tz:c.tz,from,v,land:{x:e.x,z:e.z},T:e.t,p:at0(s.p),m:s.m&&at0(s.m),o:at0(by==1?s.os[who]:s.o),os:s.os.map(q=>({x:q.x,z:q.z,vx:q.vx,vz:q.vz})),h,att:s.att[0],cand:c.cand});
- s.att[by]=!UPK[c.kind];if(UPK[c.kind])s.att[1-by]=true;else if(HARD[c.kind])s.att[1-by]=false;hitSnd(AMP[c.kind]>.6?1:.2)}
+ s.att[by]=!UPK[c.kind];if(UPK[c.kind])s.att[1-by]=true;else if(HARD[c.kind])s.att[1-by]=false;hitSnd(AMP[c.kind]>.6?1:.2);if(s.net)netAfter(by,who)}
 function serveShot(p,row,col,side,e){const long=row==0,kind=long?'slong':'sshort',tx=-e*(1.3+col*e*-.75),d=long?(dbl?5.45:6.05):2.45;return{kind,row:long?0:2,col,tx,tz:side*d,v:solve(p,tx,side*d,kind)}}
 // 打てる度合い。2.35mの高さで体の近くが最高
 const val=(x,y,z,px,pz)=>{const d=hyp(x-px,z-pz);return d<L.reach&&y<HMAX&&y>.12&&z>.08?2.35+Math.min(0,y-2.35)-Math.max(0,y-2.35)*.5-Math.max(0,d-.75)*.5+.4:0};
@@ -47,17 +47,17 @@ function badServe(e,srv,side){if(S.drill)return false;const sz=srv==0?-1:1,sx=sr
 function mkPlan(who,g,it,leave){it={...it,z:off(it.y,it.z)};const low=it.y<1.3;return{who,g,T:S.t+it.t,P:it,dx:clamp(it.x-g*(low?.65:.42),-3.5,3.5),dz:g*Math.max(.55,Math.abs(it.z)+(low?.35:.25)),go:S.t+L.react,leave}}
 const goesOut=()=>{const s=S,e=s.pts[s.pts.length-1];return!isIn(e.x,e.z)||(s.R.shots.length==1&&badServe(e,s.R.srv,s.side))};
 const dist=(b,it)=>hyp(b.x-it.x,b.z-it.z);
-function planOpp(){if(S.net||S.drill){S.plan=null;return}const s=S,first=s.R.shots.length==1;s.plan=null;let best=null;
+function planOpp(){if(S.net)return;if(S.drill){S.plan=null;return}const s=S,first=s.R.shots.length==1;s.plan=null;let best=null;
  for(const b of first?[s.recv]:s.os){const it=intercept(s.pts,b,-1,L.v,L.react);if(!it)continue;const sc=(it.ok?0:-5)-dist(b,it);if(!best||sc>best.sc)best={sc,b,it}}
  if(!best)return;s.o=best.b;s.plan=mkPlan(best.b,-1,best.it,goesOut()&&Math.random()<L.leave)}
 // 相手の球を自分とパートナーのどちらが取るか
-function planMate(){const s=S,R=s.R.shots[s.R.shots.length-1];R.mine=true;if(!s.dbl)return;s.mp=null;const first=s.R.shots.length==1,a=intercept(s.pts,s.p,1,PV,.25),b=intercept(s.pts,s.m,1,L.v,L.react);
+function planMate(){if(S.net)return;const s=S,R=s.R.shots[s.R.shots.length-1];R.mine=true;if(!s.dbl)return;s.mp=null;const first=s.R.shots.length==1,a=intercept(s.pts,s.p,1,PV,.25),b=intercept(s.pts,s.m,1,L.v,L.react);
  const mate=first?s.recv==s.m:!!b&&(!a||(b.ok&&!a.ok)||(b.ok==a.ok&&dist(s.m,b)+.3<dist(s.p,a)));
  R.mine=!mate;if(mate&&b)s.mp=mkPlan(s.m,1,b,goesOut()&&Math.random()<.85);if(!first)s.call={t:s.t+Math.min(.22,L.react)*L.ts,x:mate?'まかせて！':'お願い！'}}
 function decide(pl){const s=S,P=pl.P,g=pl.g,b=pl.who,at={x:P.x,y:P.y,z:P.z},no=g<0?L.noise:.55;if(pl.fix)pl.c=pl.fix;else if(pl.serve)pl.c=serveShot(at,Math.random()<(s.dbl?.25:.45)?0:2,Math.round(rnd()*1.4),-g,g*s.side);
  else{const df=g<0?(s.m?[s.p,s.m]:[s.p]):s.os,o=options(at,df,-g,g<0?PV*.85:L.v,g<0?.28:L.react,b),mix=s.dbl?{clear:.35,lob:.4,drive:.3,block:.2,smash:.35,push:.2}:{clear:.75,lob:.4,drive:.15,block:.1};for(const a of o)a.r.score+=(mix[a.kind]||0)*Math.random()*1.3;o.sort((a,b)=>b.r.score-a.r.score);const T=g<0?L.temp:.2,w=o.map(a=>Math.exp((a.r.score-o[0].r.score)/T));let r=Math.random()*w.reduce((a,b)=>a+b);let i=0;while(i<8&&(r-=w[i])>0)i++;pl.c=o[i]}
  const stretch=pl.serve?0:Math.max(0,hyp(pl.dx-b.x,pl.dz-b.z)-.3);pl.v=jitter(pl.c.v,(pl.serve?.35:1)*no*(.7+stretch*.6+Math.max(0,.8-P.y)*.6));if((g>0||pl.fix)&&!clears(at,pl.v))pl.v=pl.c.v;if(pl.fix){const e=path(at,pl.v).pop();if(!isIn(e.x,e.z))pl.v=pl.c.v}const m=hyp(pl.v.vx,pl.v.vy,pl.v.vz);pl.n=[pl.v.vx/m,pl.v.vy/m,pl.v.vz/m]}
-function award(w,why){const s=S;if(s.ph=='end')return;s.ph='end';s.phT=s.t+(s.drill?.9:1.7)*L.ts;s.live=false;s.nt=0;s.call=null;s.rg=-1;s.q=null;s.R.end=s.t;s.R.win=w;s.R.why=why;s.score[w]++;if(w==s.srv)s.pos[w]=1-s.pos[w];s.srv=w;s.R.score=[...s.score];s.rallies.push(s.R);hud();say(s.drill?(w==0?'成功':'失敗'):w==0?'ポイント':'失点',s.drill&&w==0?'':why)}
+function award(w,why){const s=S;if(s.ph=='end')return;s.ph='end';s.phT=s.t+(s.drill?.9:1.7)*L.ts;s.live=false;s.nt=0;s.call=null;s.rg=-1;s.q=null;s.R.end=s.t;s.R.win=w;s.R.why=why;s.score[w]++;if(w==s.srv)s.pos[w]=1-s.pos[w];s.srv=w;s.R.score=[...s.score];s.rallies.push(s.R);if(s.net)netState();hud();say(s.drill?(w==0?'成功':'失敗'):w==0?'ポイント':'失点',s.drill&&w==0?'':why)}
 // 判定の言葉。w=取った側, code=理由
 function rule(w,code){const R=S.R,l=R.shots[R.shots.length-1],h=S.last,nm=(l.who&&!l.by?'パートナーの':'')+NAME[l.kind];award(w,S.drill?drillWhy(h,code):code=='net'?(h==0?nm+'がネット':'相手がネット'):code=='serve'?'サーブがコート外':code=='in'?(h==0?'相手が届かない':S.dbl?(l.mine?'あなたの球が落ちた':'パートナーが届かない'):'シャトルが床に落ちた'):h==0?nm+'がアウト':'相手がアウト')}
 const over=()=>{if(S.drill)return S.rallies.length>=DN;const[a,b]=S.score,m=Math.max(a,b),G=S.goal,cap={5:7,11:15,21:30}[G];return m>=G&&(Math.abs(a-b)>1||m>=cap)};
@@ -70,34 +70,34 @@ function base(b,g){const s=S;if(!s.dbl)return[clamp(s.last==1&&s.pts?s.pts[s.pts
 function ai(b,g,pl,dt){const s=S;let tx=0,tz=0;const my=pl&&pl.who==b;
  if(s.ph!='end'){if(my&&pl.serve&&!pl.done){}else if(my&&!pl.leave&&!pl.done){if(s.t>pl.go){tx=(pl.dx-b.x)*5;tz=(pl.dz-b.z)*5}}else if(s.ph=='rally'&&!(my&&s.t<pl.T+.2)){const h=base(b,g);tx=(h[0]-b.x)*3;tz=(h[1]-b.z)*3}}
  move(b,tx,tz,L.v*1.1,dt,10);b.z=g*Math.max(.45,b.z*g)}
-function swing(pl){const s=S;if(!pl||pl.done||pl.leave||s.ph=='end'||s.ph=='set')return;if(!pl.c&&s.t>=pl.T-(pl.g<0?L.cue:.3))decide(pl);
+function swing(pl){const s=S;if(!pl||pl.done||pl.leave||s.ph=='end'||s.ph=='set')return;if(!pl.c&&s.t>=pl.T-(pl.g<0?L.cue:.3)){decide(pl);if(s.net)sendCue(pl.who,pl.T-s.t,pl.P,pl.v,pl.c.kind)}
  if(s.t>=pl.T){pl.done=true;if((dist(pl.who,pl.P)<REACH||pl.serve)&&!s.netted&&(pl.serve||s.last==(pl.g<0?0:1))){Object.assign(s.sh,{x:pl.P.x,y:pl.P.y,z:pl.P.z});
   if(pl.g<0){launch(1,pl.c,pl.v,s.os.indexOf(pl.who));if(s.q&&tm=='self')s.q=null,paint();planMate()}else{launch(0,pl.c,pl.v,1);planOpp()}}}}
 function tick(dt){const s=S,p=s.p,sh=s.sh;s.t+=dt;s.n++;if(s.net)netTick(dt);
  if(s.ph=='set'){const k=1-Math.exp(-7*dt);for(const[b,x,z]of s.set){b.x+=(x-b.x)*k;b.z+=(z-b.z)*k;b.vx=b.vz=0}
   if(s.t>s.phT){if(s.server==p){s.ph='mine';say('サーブを打つ',ct=='flick'?'下へフリックでショート、ほかの向きは全部ロング':'前の段でショート、ほかの段は全部ロング')}
    else if(s.drill)drillFeed();else if(s.net)s.ph='their';
-   else{s.ph='their';const b=s.server,g=s.srv==0?1:-1,pl={serve:true,who:b,g,T:s.t+(.9+Math.random()*1.1)*L.ts,P:{x:b.x+g*.35,y:1.12,z:b.z-g*.45,t:0},dx:b.x,dz:b.z,go:1e9};if(g<0)s.plan=pl;else s.mp=pl;if(!s.dbl)say('')}}}
+   else{s.ph='their';servePlan(s.server,s.srv==0?1:-1);if(!s.dbl)say('')}}}
  else if(s.ph!='mine'){move(p,inp.x,inp.z,PV,dt,15/L.ts);p.x=clamp(p.x,-3.8,3.8);p.z=clamp(p.z,.45,7.8)}
  if(s.ph=='rally'&&s.R.shots.length==1&&s.t-s.tHit<dt*1.5&&s.dbl)say('');
- if(s.ph!='set'&&!s.net){for(const b of s.os)ai(b,-1,s.plan,dt);if(s.m)ai(s.m,1,s.mp,dt)}
- if(!s.net){swing(s.plan);swing(s.mp)}const o=s.o;
+ if(s.ph!='set'){for(const b of s.os)if(!s.net||ownB(b))ai(b,-1,s.plan,dt);if(s.m&&(!s.net||ownB(s.m)))ai(s.m,1,s.mp,dt)}
+ swing(s.plan);swing(s.mp);const o=s.o;
  // シャトル
  if(s.ph=='mine'||(s.ph=='set'&&s.server==p)){Object.assign(sh,{x:p.x+.12,y:1.12,z:p.z-.62,vx:0,vy:0,vz:0});if(s.ph=='mine'&&s.q){const c=serveShot(sh,s.q.row==2?2:0,s.q.col,-1,s.side),v=jitter(c.v,.3);launch(0,c,clears(sh,v)?v:c.v);note(NAME[c.kind],.9);s.ms=.6;s.q=null;paint();planOpp()}}
  else if(s.drill&&(s.ph=='their'||s.ph=='set'))drillBall(sh);
  else if(s.ph=='their'||s.ph=='set'){const b=s.server,g=s.srv==0?1:-1;Object.assign(sh,{x:b.x+g*.35,y:1.12,z:b.z-g*.45,vx:0,vy:0,vz:0})}
  else if(sh.y>0){const z0=sh.z,y0=sh.y,T=s.pts?s.pts[s.pts.length-1].t*.75:1;
   // オンライン: 相手の返球は通信の往復分だけ遅れて届くので、自分の打った球をその分ゆっくり見せて行き過ぎを防ぐ
-  step(sh,s.net&&s.last==0?dt*clamp(T/(T+LINK.rtt/1000*L.ts),.45,1):dt);
+  step(sh,s.net&&!ownS(lastTo())?dt*clamp(T/(T+(LINK.seen.get(srcOf(lastTo()))?.rtt||140)/1000*L.ts),.45,1):dt);
   if(z0*sh.z<=0&&z0!=0&&Math.abs(sh.x)<3.05&&(sh.y+y0)/2<NET-.02&&!s.netted){s.netted=true;sh.z=z0>0?.04:-.04;sh.vz*=-.06;sh.vx*=.1;sh.vy=Math.min(0,sh.vy*.1)}
-  if(sh.y<=0&&s.net&&s.last==0&&s.ph!='end'){sh.y=.03;sh.vx=sh.vy=sh.vz=0;s.hold=s.hold||.01}
+  if(sh.y<=0&&s.net&&!ownS(lastTo())&&s.ph!='end'){sh.y=.03;sh.vx=sh.vy=sh.vz=0;s.hold=s.hold||.01}
   else if(sh.y<=0){sh.y=.03;sh.vx=sh.vy=sh.vz=0;const h=s.last,own=(h==0)==(sh.z>0),R=s.R;
    if(s.ph!='end'){R.fall={x:sh.x,z:sh.z};const c=s.netted||own?'net':R.shots.length==1&&isIn(sh.x,sh.z)&&badServe(sh,R.srv,s.side)?'serve':isIn(sh.x,sh.z)?'in':'out',w=c=='in'?h:1-h;if(s.net)netResult(w,c);rule(w,c)}
    sh.y=-1}}
  drillDone();
  let can=false;
  // 自分のヒット: 届く範囲で一番良い打点になったら打つ。パートナーの球は、打たれた後に指示した時だけ割り込む
- if(s.ph=='rally'&&s.last==1&&!s.netted&&sh.z>.08){const R=s.R.shots[s.R.shots.length-1],turn=R.mine||(s.R.shots.length>1&&s.q&&s.q.t>s.tHit),now=val(sh.x,sh.y,sh.z,p.x,p.z);can=now>0&&R.mine;
+ if(s.ph=='rally'&&s.last==1&&!s.netted&&sh.z>.08){const R=s.R.shots[s.R.shots.length-1],turn=R.mine||(!s.net&&s.R.shots.length>1&&s.q&&s.q.t>s.tHit),now=val(sh.x,sh.y,sh.z,p.x,p.z);can=now>0&&R.mine;
   if(now||s.net&&s.q&&tm=='auto'&&R.mine)if(s.net&&s.q&&tm=='auto')netCue();
   if(now){R.near=true;if(s.q&&turn){if(tm=='self')meHit();else{const at=ideal();if(at==null||at-s.t<.03||at-s.t>.25)meHit()}}}}
  if(tm=='self'&&s.ph=='rally'){if(s.q&&s.last==1&&s.t-s.q.t>L.lead*L.ts)whiff();const R=s.R.shots[s.R.shots.length-1];if(s.last==1&&L.easy&&!s.netted&&R.mine){if(s.n%2==0){const at=ideal(),u=at==null?-1:(at-s.t)/L.ts;s.rg=u>=-.03&&u<.7?Math.max(0,u):-1}}else s.rg=-1}
@@ -128,6 +128,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev
 // 試合中だけ拡大を止める。振り返りの画面では、文字を拡大して読めるようにしておく
 const vp=document.querySelector('meta[name=viewport]'),VP=vp.content;
 const zoomLock=on=>{const c=on?VP+',maximum-scale=1,user-scalable=no':VP;if(vp.content!==c)vp.content=c};
+// 入力欄で拡大やスクロールがずれたまま残らないよう、入力が終わったら等倍に戻す
+document.addEventListener('focusout',e=>{if(e.target.matches?.('#oid,#onm'))setTimeout(()=>{if(document.activeElement?.matches?.('#oid,#onm'))return;zoomLock(true);scrollTo(0,0);setTimeout(()=>zoomLock(mode=='play'||mode=='pause'),400)},60)});
 for(const t of['touchstart','touchmove'])$('play').addEventListener(t,e=>{if(mode=='play'&&e.cancelable&&!e.target.closest('#hud button'))e.preventDefault()},{passive:false});
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>{if(mode!='rev')e.preventDefault()},{passive:false});
 function show(m){mode=m;zoomLock(m=='play'||m=='pause');if(S?.net)put({pz:m=='pause'?1:null});if(m=='home'&&S?.net){S.net=false;netLeave()}stickOff();keys={};$('play').hidden=m=='rev';$('rev').hidden=m!='rev';$('home').hidden=m!='home';$('pause').hidden=m!='pause';$('edge').hidden=true;$('hud').hidden=$('ctl').hidden=m=='home';if(m=='home')say('');size($(m=='rev'?'rv':'view'))}
@@ -172,4 +174,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='pla
 addEventListener('resize',()=>size($(mode=='rev'?'rv':'view')));
 const sl=()=>$('bsnd').textContent=snd?'音 ON':'音 OFF';sl();$('bsnd').onclick=()=>{store.set('snd',snd=!snd);sl()};
 $('bstart').onclick=start;$('bpause').onclick=()=>show('pause');$('bres').onclick=()=>show('play');$('bquit').onclick=()=>show('home');
-$('bend').onclick=()=>S.rallies.length?finish():show('home');
+$('bend').onclick=()=>{if(S.net)put({q:LINK.gm,...(LINK.host?{run:null}:{})});return S.rallies.length?finish():S.net?netBack():show('home')};

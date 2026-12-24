@@ -16,7 +16,7 @@ const sideOf=R=>R.sd;
 // 振り返りの課題から、合う練習へ直接進む
 const TODR=[[/逆に動/,'read'],[/反応が遅い|戻りきる/,'corner'],[/陣形/,'front'],[/届く球を見送|空振り/,'smash']];
 function todr(t){const b=$('todr'),k=t&&(TODR.find(a=>a[0].test(t))||[])[1];b.hidden=!k;if(k){b.textContent='「'+DR[k].t+'」を練習する';b.onclick=()=>{store.set('dr',drill=k);const m=md;md='p';start();md=m}}}
-function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`もう${DN}本`:'もう一試合';netRev();todr(null);const Rs=S.rallies;Rs.forEach((R,i)=>{R.st=R.shots.map((_,j)=>study(R,j))});
+function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`もう${DN}本`:'もう一試合';$('toh').textContent='設定を変える';netRev();todr(null);const Rs=S.rallies;Rs.forEach((R,i)=>{R.st=R.shots.map((_,j)=>study(R,j))});
  const all=Rs.flatMap(R=>R.st),op=all.filter(o=>o.s.by==1&&!o.net),me=all.filter(o=>o.a),re=op.filter(o=>o.re!=null&&!o.wrong),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
  const ar=avg(re.map(o=>o.re)),gd=me.filter(o=>o.good).length,far=op.filter(o=>o.home>1.3&&!/^s(long|short)/.test(o.s.kind)),lose=Rs.filter(R=>R.win==1);
  const w=S.score[0]>S.score[1];$('fs').textContent=S.drill?`${S.score[0]}/${Rs.length}`:S.score.join(' - ');
@@ -79,5 +79,5 @@ $('rp').onclick=()=>{const r=RV;if(r.t>=r.b-.01)r.t=r.a;r.play=!r.play;$('rp').t
 $('ri').onclick=()=>{RV.t=RV.o.s.t;RV.play=false;$('rp').textContent='再生'};
 $('ss').oninput=e=>{RV.play=false;$('rp').textContent='再生';RV.t=RV.a+(RV.b-RV.a)*e.target.value/1000};
 $('pv').onclick=()=>RV.j&&pick(RV.i,RV.j-1);$('nx').onclick=()=>RV.j<RV.R.shots.length-1&&pick(RV.i,RV.j+1);
-$('again').onclick=()=>{if(S.net)return netRematch();if(S.drill){const m=md;md='p';drill=S.drill.k;start();md=m}else start()};$('toh').onclick=()=>show('home');
+$('again').onclick=()=>{if(S.net)return netRematch();if(S.drill){const m=md;md='p';drill=S.drill.k;start();md=m}else start()};$('toh').onclick=()=>S.net?netBack():show('home');
 $('bstart').disabled=false;mdUi();show('home');requestAnimationFrame(frame);
