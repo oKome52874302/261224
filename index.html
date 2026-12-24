@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>コート目線バドミントン</title>
+<meta name="description" content="自分の目線だけで戦う3Dバドミントン。ルームIDで友だちと対戦できます。">
+<meta property="og:title" content="コート目線バドミントン"><meta property="og:description" content="自分の目線だけで戦う3Dバドミントン。ルームIDで友だちと対戦できます。">
+<meta name="theme-color" content="#0a2427"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f3235;--deep:#0a2427;--ink:#fbf6ea;--dim:#b9cfca;--red:#ff6a4d;--wood:#d9a566;--line:#2f5a5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.65 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow:hidden}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p{margin:0}b,.n{font-variant-numeric:tabular-nums}
+.n{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-weight:700}
+[hidden]{display:none!important}
+.go{background:var(--red);color:#2a0d06;border-radius:14px;padding:12px 28px;font-weight:900;font-size:18px}
+.line{border:2px solid var(--dim);border-radius:14px;padding:8px 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#play{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#view{position:absolute;inset:0}#view canvas,#rv canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:max(10px,env(safe-area-inset-top)) 12px auto;display:flex;align-items:center;gap:10px;pointer-events:none}
+#hud button{pointer-events:auto;background:#0a2427cc;border-radius:12px;padding:0 14px;font-size:14px;position:absolute;left:0;top:0}
+#score{margin:0 0 0 auto;white-space:nowrap;background:#0a2427e6;border-radius:12px;padding:2px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
+#score .n{font-size:36px;line-height:1.2}#score i{width:9px;height:9px;border-radius:9px;background:var(--red);visibility:hidden}#score i.on{visibility:visible}
+#edge{position:absolute;transform:translate(-50%,-50%);background:#ffe14d;color:#17302f;font-weight:900;font-size:18px;line-height:1;padding:12px 14px;border-radius:12px;pointer-events:none;white-space:nowrap}
+#msg{position:absolute;left:16px;right:16px;top:17%;text-align:center;pointer-events:none;text-shadow:0 2px 10px #0009}
+#msg b{display:block;font-size:34px;font-weight:900;line-height:1.2}#msg span{font-size:16px;font-weight:700}
+#zone{position:absolute;left:0;bottom:0;width:52%;height:68%;touch-action:none}
+#flick{position:absolute;right:0;bottom:0;width:48%;height:66%;touch-action:none}
+.fl #pad{pointer-events:none;width:132px;opacity:.8}.fl #pad button{height:38px;font-size:13px}#pad.can{box-shadow:0 0 0 5px var(--ink)}
+#stick{position:absolute;width:124px;height:124px;border-radius:50%;border:3px solid #fbf6ea88;background:#0a242755;left:24px;bottom:max(34px,calc(env(safe-area-inset-bottom) + 18px));pointer-events:none}
+#knob{position:absolute;inset:34px;border-radius:50%;background:var(--ink)}
+#pad{position:absolute;right:12px;bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));width:min(46vw,210px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0a2427aa;padding:6px;border-radius:14px;touch-action:none}
+#pad button{height:min(17vw,60px);background:#d9a566e6;color:#2b1a07;border-radius:7px;font-size:14px;padding:0;touch-action:none;line-height:1.2}
+#pad button.on{background:var(--red)}
+#home,#pause{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;background:linear-gradient(#0a242700 14%,#0a2427d9 32%,#0a2427 62%);padding:max(24px,env(safe-area-inset-top)) max(20px,5vw) max(20px,env(safe-area-inset-bottom))}
+#home>div{margin:auto auto 0;width:100%;max-width:520px;display:grid;gap:12px}
+h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;word-break:keep-all}
+.seg{display:flex;gap:6px}.seg button{flex:1;border-radius:11px;background:#2a5356;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:#0a2427}
+.row{display:grid;grid-template-columns:3.6em 1fr;align-items:center;gap:8px;font-size:15px}summary{min-height:36px;line-height:36px;font-size:15px;font-weight:700;cursor:pointer}details .seg{margin-top:6px}
+#opn,#lob{display:grid;gap:10px}.jn{display:flex;gap:8px}.jn>*{flex:1}#oid{height:52px;border-radius:14px;border:2px solid var(--dim);background:#0a2427;color:var(--ink);font:700 17px/1 inherit;font-family:inherit;padding:0 14px;flex:2}#lob{text-align:center}#rid{font-size:58px;line-height:1;letter-spacing:.06em}#ost{font-size:14px;line-height:1.5;margin-top:8px}#ost:empty{display:none}#ost.bad{color:#ffb6a5}#onl button:disabled,#again:disabled{opacity:.55}
+#md button,#dr button{font-size:14px;padding:0}#dr button{font-size:13px}#drh{font-size:14px;line-height:1.5;margin-top:8px;min-height:3em}
+.how{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;line-height:1.5;color:var(--dim)}.how b{color:var(--ink)}
+#pause{background:#0a2427e8;align-items:center;justify-content:center;gap:12px}#pause button{width:min(300px,90%)}
+</style></head><body>
+<div id="play">
+ <div id="view"></div>
+ <div id="hud" hidden><button id="bpause">停止</button><div id="score"><i id="sv0"></i><span id="n0">あなた</span><span class="n" id="s0">0</span><span class="n">-</span><span class="n" id="s1">0</span><span id="n1">相手</span><i id="sv1"></i></div></div>
+ <div id="edge" hidden></div>
+ <div id="msg" aria-live="polite"></div>
+ <div id="ctl" hidden><div id="zone"></div><div id="flick"></div><div id="stick"><div id="knob"></div></div><div id="pad" aria-label="狙う場所"></div></div>
+ <div id="home"><div>
+  <h1>コート目線<wbr>バドミントン</h1>
+  <p>見えるのは自分の視界だけ。相手のラケット面を読んで、先に動く。</p>
+  <div class="seg" id="md"></div><div class="row"><b>レベル</b><div class="seg" id="lv"></div></div><div class="row" id="ptr"><b>点数</b><div class="seg" id="pt"></div></div>
+  <div id="drl" hidden><div class="seg" id="dr"></div><p id="drh"></p></div>
+  <div id="onl" hidden><div id="opn"><button class="go" id="omk">ルームを作る</button><div class="jn"><input id="oid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたのルームID" aria-label="ルームID"><button class="line" id="ojn">入る</button></div></div>
+   <div id="lob" hidden><span>ルームID</span><b class="n" id="rid"></b><div class="jn"><button class="line" id="ocp">IDをコピー</button><button class="line" id="ocx">やめる</button></div></div><p id="ost" role="status"></p></div>
+  <details><summary>打ち方の設定</summary><div class="seg" id="tm"></div><div class="seg" id="ct"></div></details>
+  <div class="how"><b>左</b><span>スティックで移動（PCはWASD）</span><b>右</b><span>打ちたい方向へフリック。上＝奥、下＝前、斜め＝角、タップ＝強打。<span id="hw"></span>（PCは U I O / J K L / M , .）</span><b>触らない</b><span>見送り。アウトと思ったら触らない</span></div>
+  <button class="go" id="bstart" disabled>読み込み中</button>
+ </div></div>
+ <div id="pause" hidden><h2>一時停止中</h2><button class="go" id="bres">続ける</button><button class="line" id="bsnd">音 ON</button><button class="line" id="bend">ここで終えて振り返る</button><button class="line" id="bquit">最初の画面へ</button></div>
+</div>
+<style>
+#rev{position:fixed;inset:0;overflow-y:auto;background:var(--bg)}
+#rev>*{padding:22px max(16px,calc((100% - 1000px)/2))}
+#top{background:var(--deep);padding-top:max(24px,env(safe-area-inset-top))!important}
+#top .n{font-size:64px;line-height:1}#top h2{font-size:28px;line-height:1.25;font-weight:900;margin:6px 0 14px}
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}#nums .n{font-size:34px;display:block;white-space:nowrap}#nums .n small{font-size:18px}#nums span{font-size:13px;line-height:1.35;display:block;color:var(--dim)}
+#tips{background:var(--ink);color:#17302f}#tips ol{margin:8px 0 0;padding-left:1.4em}#tips li{margin:0 0 10px}#tips li b{font-weight:900}
+h3{font-size:21px;font-weight:900;line-height:1.3}
+#rl{display:flex;gap:6px;overflow-x:auto;padding:10px 0;touch-action:pan-x}#rl button{flex:none;min-width:58px;border-radius:10px;background:#2a5356;line-height:1.15;font-size:13px;padding:6px 8px}#rl button.lose{box-shadow:inset 0 -5px var(--red)}#rl button[aria-pressed=true]{background:var(--ink);color:#0a2427}
+#step{display:flex;align-items:center;gap:8px;margin:4px 0 10px}#step p{flex:1;text-align:center;font-weight:700;line-height:1.35}#step button{background:#2a5356;border-radius:10px;padding:0 14px}
+#duo{display:grid;gap:14px}#rv{height:300px;border-radius:12px;overflow:hidden;background:#0a2427}
+#scr{display:flex;gap:10px;align-items:center;margin-top:6px}#scr input{flex:1;height:44px;accent-color:var(--red)}#scr button{background:#2a5356;border-radius:10px;padding:0 14px;font-size:14px}
+#map svg{display:block;width:100%;max-height:430px}
+.ax{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:center;font-size:14px;line-height:1.3;margin:4px 0 6px}.ax i{position:relative;height:12px;border-radius:6px;background:#0a2427}.ax u{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--wood)}.ax s{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--red)}.axn{font-size:13px;color:var(--dim)}#say p{margin:0 0 12px}#say h3{margin-bottom:6px}
+#act{display:flex;flex-wrap:wrap;gap:10px;background:var(--deep);padding-bottom:max(28px,env(safe-area-inset-bottom))!important}#act small{flex-basis:100%;font-size:13px;color:var(--dim)}
+@media(min-width:680px){#duo{grid-template-columns:3fr 2fr}#rv{height:386px}}
+</style>
+<div id="rev" hidden>
+ <div id="top"><span class="n" id="fs"></span><h2 id="fh"></h2><div id="nums"></div></div>
+ <div id="tips"><h3>次に意識すること</h3><ol id="tl"></ol></div>
+ <div id="rr"><h3>1球ずつ見返す</h3><div id="rl"></div>
+  <div id="step"><button id="pv">前の球</button><p id="sn"></p><button id="nx">次の球</button></div>
+  <div id="duo"><div><div id="rv"></div><div id="scr"><button id="rp">再生</button><input id="ss" type="range" min="0" max="1000" aria-label="リプレイ位置"><button id="ri">打つ瞬間</button></div></div><div id="map"></div></div>
+  <div id="say" style="margin-top:14px"></div></div>
+ <div id="act"><button class="go" id="again">もう一試合</button><button class="line" id="todr" hidden></button><button class="line" id="toh">設定を変える</button><small>配球の点数は、相手を動かす、打点を下げさせる、次の球への備え、安全性、読まれにくさの5つを、攻め・互角・守りの場面ごとに重みを変えて合わせた、このゲームの目安です。唯一の正解ではありません。このゲームの球は面の向きどおりに飛びます。実戦ではカットや直前の面の切り替えで外されることもあります。</small></div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="physics.js"></script>
+<script src="scene.js"></script>
+<script src="drill.js"></script>
+<script src="game.js"></script>
+<script src="config.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="p2p.js"></script>
+<script src="net.js"></script>
+<script src="appraise.js"></script>
+<script src="review.js"></script>
+</body></html>
