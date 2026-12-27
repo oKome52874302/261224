@@ -78,7 +78,7 @@ function tag(i,t,b,g,s){const m=TAGS[i];m.visible=!!(t&&b);if(!m.visible)return;
 function size(el){const w=el.clientWidth||300,h=el.clientHeight||300,p=w/h<1;if(ren.domElement.parentNode!==el)el.appendChild(ren.domElement);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=BF=p?70:52;
  const off=el.id=='view'?h*(p?.13:.08):0;cam.setViewOffset(w,h,0,off,w,h);cam.updateProjectionMatrix()}
 // s:{px,pz,yw,pt,ox,oz,r,n,w,k,s:[x,y,z],v:[..],ms}
-function draw(s,ar){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.pt,s.yw,0);const fv=BF+clamp((s.pt-.12)/.6,0,1)*20;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix()} // 見上げるほど視野を広げ、床と壁を残す
+function draw(s,ar,top){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.pt,s.yw,0);const fv=BF+clamp((s.pt-.12)/.6,0,1)*20;if(Math.abs(fv-cam.fov)>.05){cam.fov=fv;cam.updateProjectionMatrix()} // 見上げるほど視野を広げ、床と壁を残す
  pose(OP[0],s.op[0]);pose(OP[1],s.op[1]);pose(MT,s.mt);if(s.mt&&hyp(-s.mt.x-s.px,-s.mt.z-s.pz-.1)<.75)MT.g.visible=false;
  {const t=typeof mode!='undefined'&&mode!='home'&&S?.tag;tag(0,t&&t.os[0],s.op[0],1,s);tag(1,t&&t.os[1],s.op[1],1,s);tag(2,t&&t.m,s.mt,-1,s)}
  SH.position.set(...s.s);{const d=cam.position.distanceTo(SH.position);SH.scale.setScalar(clamp(d*.24,.8,2.3));SO.visible=d>1.8}SH.lookAt(s.s[0]+s.v[0],s.s[1]+s.v[1],s.s[2]+s.v[2]+1e-4);ssd.position.set(s.s[0],.014,s.s[2]);
@@ -86,4 +86,7 @@ function draw(s,ar){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.pt,s.
  RG.visible=s.rg>=0;if(RG.visible){RG.position.copy(SH.position);RG.quaternion.copy(cam.quaternion);RG.scale.setScalar(.1+s.rg*.9)}
  const q=s.ms;{const h=typeof hand!='undefined'&&hand=='l'?-1:1,w=clamp(cam.aspect*1.9,.8,1.25),sc=cam.aspect>.62?.78:1;MR.scale.set(sc*h,sc,sc);MR.position.set(h*(.3*w-q*.2),-.74+q*.5,-.86-q*.06);MR.rotation.set(-.5-q*.7,h*-.35,h*(-.35+q*.7))}
  arrow.visible=!!ar;if(ar){const n=V(...s.op[s.ai].n).normalize();arrow.position.copy(OP[s.ai].rk.position);arrow.setDirection(n)}
+ // 振り返りの俯瞰。コート全体を上から見る
+ MR.visible=!top;
+ if(top){cam.position.set(0,10.2,7.4);cam.rotation.set(-.95,0,0);if(Math.abs(cam.fov-58)>.05){cam.fov=58;cam.updateProjectionMatrix()}}
  ren.render(scn,cam)}
