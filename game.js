@@ -121,12 +121,30 @@ function poseOf(b,g,pl){let w=0,k=0,n=[0,.25,1],r=[-.4,1.9,.4];const f=-g;if(pl&
 function snap(){const s=S,a=s.sh;return{t:s.t,px:s.p.x,pz:s.p.z,vx:s.p.vx,vz:s.p.vz,yw:s.yw,pt:s.pt,op:s.os.map(b=>poseOf(b,-1,s.plan)),ai:s.os.indexOf(s.o),mt:s.m?poseOf(s.m,1,s.mp):null,s:[a.x,a.y,a.z],v:[a.vx,a.vy,a.vz],ms:s.ms,rg:s.rg}}
 // 進行
 // 視界の外に出たシャトルの方向を画面端に出す
+// フリック操作では9マスの代わりに、狙っている場所を相手コートに出す
+const ZONE=['左奥','奥','右奥','左','中央','右','左前','前','右前'];
+function aimDraw(){const s=S,el=$('aimn');
+ if(ct!='flick'||mode!='play'||!s||!s.q||s.ph=='end'||s.ph=='set'){aim.visible=false;el.hidden=true;return}
+ let from=null;
+ if(s.ph=='mine')from={x:s.sh.x,y:s.sh.y,z:s.sh.z};
+ else if(s.ph=='rally'&&s.last==1&&s.pts){const it=intercept(s.pts,s.p,1,PV,.2);if(it)from={x:it.x,y:it.y,z:it.z}}
+ if(!from)from={x:s.p.x,y:1.3,z:s.p.z};
+ const c=s.ph=='mine'?serveShot(from,s.q.row==2?2:0,s.q.col,-1,s.side):choose(from,s.q.row,s.q.col,-1);
+ aim.position.set(c.tx,.02,c.tz);aim.visible=true;
+ // 遠いほど小さく見えるので、距離に応じて少しだけ大きくする
+ const d=hyp(c.tx-cam.position.x,c.tz-cam.position.z);
+ aim.scale.setScalar(clamp(.55+d*.13,.8,1.7)*(canShown?1+.06*Math.sin(s.t*8):1));
+ aim.userData.cone.position.y=.5+(canShown?.07*Math.sin(s.t*7):0);
+ AIMM.opacity=canShown?.95:.6;
+ const t=ZONE[s.q.i]+'へ '+(NAME[c.kind]||'');
+ if(el.textContent!=t)el.textContent=t;
+ el.hidden=false}
 const ev=V(0,0,0);function edge(){const s=S,el=$('edge'),w=innerWidth,h=innerHeight;let on=false;if(s.ph=='rally'&&!s.netted){ev.set(s.sh.x,s.sh.y,s.sh.z).applyMatrix4(cam.matrixWorldInverse);const bx=ev.x,by=ev.y,bk=ev.z>-.05;ev.applyMatrix4(cam.projectionMatrix);
   if(bk||Math.abs(ev.x)>1||Math.abs(ev.y)>1){on=true;const m=Math.max(Math.abs(bx),Math.abs(by),.01),back=s.sh.z>s.p.z-.35&&s.last==1;el.textContent=back?(bx<-.7?'左うしろ':bx>.7?'右うしろ':'うしろ'):Math.abs(bx)>Math.abs(by)?(bx<0?'← 左':'右 →'):by>0?'↑ 上':'↓ 下';
    el.style.left=clamp(w/2+bx/m*w/2,58,w-58)+'px';el.style.top=(back?h*.5:clamp(h*.36-by/m*h*.3,92,h*.56))+'px'}}el.hidden=!on}
 let acc=0,prev=0,canShown=false;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev)/1000||0);prev=now;if(window.__stop)return;
- if(mode=='play'){acc+=dt*L.ts;while(acc>=DT&&mode=='play'){tick(DT);acc-=DT}if(mode=='play'){draw(snap());edge()}}
+ if(mode=='play'){acc+=dt*L.ts;while(acc>=DT&&mode=='play'){tick(DT);acc-=DT}if(mode=='play'){draw(snap());edge();aimDraw()}}
  else if(mode=='home'){const t=now/1000,q=Math.sin(t*.9)*.5+.5;draw({px:-.5,pz:2.5,yw:.03,pt:-.2,rg:-1,op:[{x:.1,z:-1.9,r:[-.35,2.05,.3],n:[-.25,.15,1],w:1,k:-.45*q}],ai:0,mt:null,s:[-.25,2.45,-1.2],v:[0,-1.2,.2],ms:0})}
  else if(mode=='rev')revFrame(dt)}
 // 試合中だけ拡大を止める。振り返りの画面では、文字を拡大して読めるようにしておく
@@ -136,7 +154,7 @@ const zoomLock=on=>{const c=on?VP+',maximum-scale=1,user-scalable=no':VP;if(vp.c
 document.addEventListener('focusout',e=>{if(e.target.matches?.('#oid,#onm'))setTimeout(()=>{if(document.activeElement?.matches?.('#oid,#onm'))return;zoomLock(true);scrollTo(0,0);setTimeout(()=>zoomLock(mode=='play'||mode=='pause'),400)},60)});
 for(const t of['touchstart','touchmove'])$('play').addEventListener(t,e=>{if(mode=='play'&&e.cancelable&&!e.target.closest('#hud button'))e.preventDefault()},{passive:false});
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>{if(mode!='rev')e.preventDefault()},{passive:false});
-function show(m){mode=m;zoomLock(m=='play'||m=='pause');if(S?.net)put({pz:m=='pause'?1:null});if(m!='play')mark.visible=false;if(m=='home'&&S?.back){md=S.back.md;tm=S.back.tm;drill=store.get('dr','corner');if(!DR[drill])drill='corner';S.back=null}if(m=='home'&&S?.net){S.net=false;netLeave()}stickOff();keys={};$('play').hidden=m=='rev';$('rev').hidden=m!='rev';$('home').hidden=m!='home';$('pause').hidden=m!='pause';$('edge').hidden=true;$('hud').hidden=$('ctl').hidden=m=='home';if(m=='home')say('');size($(m=='rev'?'rv':'view'))}
+function show(m){mode=m;zoomLock(m=='play'||m=='pause');if(S?.net)put({pz:m=='pause'?1:null});if(m!='play'){mark.visible=false;aim.visible=false;$('aimn').hidden=true}if(m=='home'&&S?.back){md=S.back.md;tm=S.back.tm;drill=store.get('dr','corner');if(!DR[drill])drill='corner';S.back=null}if(m=='home'&&S?.net){S.net=false;netLeave()}stickOff();keys={};$('play').hidden=m=='rev';$('rev').hidden=m!='rev';$('home').hidden=m!='home';$('pause').hidden=m!='pause';$('edge').hidden=true;$('hud').hidden=$('ctl').hidden=m=='home';if(m=='home')say('');size($(m=='rev'?'rv':'view'))}
 function start(){if(md=='o')return;dbl=md=='d'||(md=='p'&&!!DR[drill].d);try{actx=actx||new(window.AudioContext||webkitAudioContext)();actx.resume()}catch{}inp.x=inp.z=0;newMatch(md=='p'?{lv:lvi,pt:goal,srv:1,drill}:null);show('play')}
 function finish(){show('rev');openReview()}
 const seg=(id,a,cur,f)=>{const d=()=>{$(id).innerHTML=a.map(([v,t])=>`<button aria-pressed="${v==cur}">${t}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{cur=a[i][0];f(cur);d()})};d()};
