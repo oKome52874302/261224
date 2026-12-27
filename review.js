@@ -42,7 +42,7 @@ function xfer(T,Rs,mine){
 const TODR=[[/逆に動/,'read'],[/反応が遅い|戻りきる/,'corner'],[/陣形/,'front'],[/届く球を見送|空振り/,'smash']];
 function todr(t){const b=$('todr'),k=t&&(TODR.find(a=>a[0].test(t))||[])[1];b.hidden=!k;if(k){b.textContent='「'+DR[k].t+'」を練習する';b.onclick=()=>{store.set('dr',drill=k);const m=md;md='p';start();md=m}}}
 // 採点。すでに測っている値だけから出す。0〜1に直してから重みをかける
-const GW={'読み':.22,'一歩目':.22,'配球':.22,'位置':.17,'ミス':.17};
+const GW={'返球':.2,'読み':.17,'配球':.16,'得点':.14,'一歩目':.13,'位置':.1,'ミス':.1};
 const grate=(v,lo,hi)=>v==null?null:clamp((v-lo)/(hi-lo),0,1);
 function grade(rows){
  const ok=rows.filter(a=>a[1]!=null);const box=$('grade');
@@ -52,7 +52,7 @@ function grade(rows){
  $('gv').innerHTML=t+'<small>点</small>';
  $('gt').textContent=t>=85?'文句なしの内容です。':t>=70?'かなり良い内容です。':t>=55?'悪くない内容です。':t>=40?'伸びしろの大きい内容です。':'まだこれからの内容です。';
  $('gb').innerHTML=ok.map(a=>`<div class="gr${a[1]<.45?' low':''}"><span>${a[0]}</span><i><u style="width:${Math.round(a[1]*100)}%"></u></i><em>${a[2]}</em></div>`).join('');
- $('gn').textContent=`レベル${S.lvl+1}で測った${ok.length}項目から出した、このゲームの中での目安です。レベルや点数の違う試合とは比べられません。`;
+ $('gn').textContent=`レベル${S.lvl+1}で測った${ok.length}項目から出した、このゲームの中での目安です。勝ち負けと、拾えた球の数も入ります。レベルや点数の違う試合とは比べられません。`;
  box.hidden=false}
 // 重要な場面。良かった球、もったいなかった球、一番長いラリー
 function keyPlays(Rs,me,all){
@@ -86,15 +86,21 @@ function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`
  const ot=op.filter(o=>o.out&&o.nx&&!o.nx.who);if(ot.length)T.push([ot.length*1.2,'アウトの球を拾っている',`<b>見送ればアウトだった球を${ot.length}球打っています。</b>奥のラインに自分が立つ位置を基準に判断しましょう。`]);
  const er=lose.filter(R=>/(が)(アウト|ネット)$/.test(R.why)&&!/^(相手|パートナー)/.test(R.why));if(er.length)T.push([er.length*1.3,'自分のミスでの失点',`<b>ネットとアウトでの失点が${er.length}点。</b>体から遠い打点や低い打点ほど球がぶれます。止まって打てる位置まで入りましょう。`]);
 
+ // 返球：自分が取るはずだった球（アウトは除く）のうち、返せた割合
+ const tgt=op.filter(o=>o.s.mine&&!o.out),gav=tgt.filter(o=>o.lost),back=tgt.length>=3?1-gav.length/tgt.length:null;
+ // 読み：逆に動いた球に加え、動き出せなかった球も数える（立っているだけで満点にしない）
+ const mv=op.filter(o=>o.need>.35),nog=mv.filter(o=>!o.wrong&&o.re==null),rd=mv.length>=3?1-(wr.length+nog.length)/mv.length:null;
+ const tot=S.score[0]+S.score[1],pts=S.drill?(Rs.length?S.score[0]/Rs.length:null):(tot?S.score[0]/tot:null);
  // できていたこと
  const G=[],zn=new Set(mine.map(o=>o.s.row*3+o.s.col+1)),lg=Rs.reduce((x,R)=>Math.max(x,R.shots.length),0);
- if(op.length>=4&&!wr.length)G.push([2.4,`<b>逆に動いた球は0。</b>${op.length}球とも、面を見てから動けています。`]);
- else if(op.length>=6&&wr.length/op.length<.15)G.push([1.6,`<b>逆に動いた球は${wr.length}球だけ</b>（${op.length}球中）。`]);
+ if(tgt.length>=5&&back>=.8)G.push([2.6,`<b>取るはずの球を${tgt.length-gav.length}/${tgt.length}球返しています。</b>まず拾えているのが一番の土台です。`]);
+ if(mv.length>=4&&!wr.length&&!nog.length)G.push([2.4,`<b>逆に動いた球は0。</b>動きが必要だった${mv.length}球とも、面を見てから正しい方へ動けています。`]);
+ else if(mv.length>=6&&(wr.length+nog.length)/mv.length<.15)G.push([1.6,`<b>動けなかった球は${wr.length+nog.length}球だけ</b>（動きが必要だった${mv.length}球中）。`]);
  if(ar!=null&&ar<.4)G.push([2.2,`<b>一歩目が平均${f2(ar)}秒。</b>0.4秒を切るのが目安なので、反応は速いほうです。`]);
  if(me.length>=4&&gd/me.length>=.4)G.push([2,`<b>有効な配球が${gd}/${me.length}球。</b>狙いが効いています。`]);
- if(op.length>=4&&!far.length)G.push([1.4,`<b>打たれた時、いつも${S.dbl?'陣形':'ホーム'}に入れていました。</b>`]);
+ if(op.length>=4&&mine.length>=4&&!far.length)G.push([1.4,`<b>打たれた時、いつも${S.dbl?'陣形':'ホーム'}に入れていました。</b>`]);
  if(tk.length>=4&&(tk.length-ea-la)/tk.length>=.6)G.push([1.6,`<b>ぴったりのタイミングが${tk.length-ea-la}/${tk.length}球。</b>`]);
- if(lose.length>=2&&!er.length)G.push([1.3,`<b>ネットとアウトでの失点は0。</b>無理な球を選んでいません。`]);
+ if(lose.length>=2&&mine.length>=4&&!er.length)G.push([1.3,`<b>ネットとアウトでの失点は0。</b>無理な球を選んでいません。`]);
  if(mine.length>=6&&zn.size>=6)G.push([1.5,`<b>打ち分けた場所が${zn.size}か所。</b>コースが読まれにくい配球です。`]);
  if(lg>=6)G.push([1.2,`<b>最長${lg}球のラリー</b>を続けました。`]);
  if(wf.length==0&&mine.length>=5)G.push([1,`<b>空振りは0。</b>`]);
@@ -104,12 +110,14 @@ function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`
  recSave(op,me,re,gd);{const b=$('lvup'),d=S.score[0]-S.score[1],up=S.drill?over()&&S.score[0]>=9:over()&&d>=S.goal*.6;b.hidden=!(up&&!S.net&&S.lvl<4);b.textContent=`レベル${S.lvl+2}に挑戦`;const L0=S;b.onclick=()=>{$('lv').children[L0.lvl+1].click();$('again').onclick()}}
  $('nums').innerHTML=[...(mine.length?[[`${mine.length}`,'自分が打った球']]:[]),[ar!=null?f2(ar)+'<small>秒</small>':'—','平均の一歩目（打たれてから）'],[me.length?`${gd}/${me.length}`:'—','有効な配球'],...(tk.length?[[`${tk.length-ea-la}/${tk.length}`,'ぴったりのタイミング']]:[]),S.drill?[me.length?f1(avg(me.map(o=>o.s.from.y)))+'<small>m</small>':'—','平均の打点の高さ']:[op.length?f1(avg(op.map(o=>o.home)))+'<small>m</small>':'—',S.dbl?'打たれた時の陣形とのずれ':'打たれた時のホームとのずれ']].map(a=>`<div><b class="n">${a[0]}</b><span>${a[1]}</span></div>`).join('');
 
- grade([['読み',op.length>=3?1-wr.length/op.length:null,`逆 ${wr.length}/${op.length}球`],
+ grade([['返球',back,tgt.length?`${tgt.length-gav.length}/${tgt.length}球`:''],
+  ['読み',rd,mv.length?`逃し ${wr.length+nog.length}/${mv.length}球`:''],
+  ['配球',me.length>=4?me.reduce((x,o)=>x+(o.e.tier==2?1:o.e.tier==1?.5:0),0)/me.length:null,`有効 ${gd}/${me.length}球`],
+  ['得点',pts,S.drill?`${S.score[0]}/${Rs.length}本`:S.score.join('-')],
   ['一歩目',grate(ar,.55,.30),ar==null?'':f2(ar)+'秒'],
-  ['配球',me.length>=3?me.reduce((x,o)=>x+(o.e.tier==2?1:o.e.tier==1?.5:0),0)/me.length:null,`有効 ${gd}/${me.length}球`],
-  [S.dbl?'位置':'位置',op.length>=3?grate(avg(op.map(o=>o.home)),2.2,.8):null,op.length>=3?f1(avg(op.map(o=>o.home)))+'mずれ':''],
-  ['ミス',mine.length>=3?clamp(1-(er.length+wf.length+ot.length)*1.5/mine.length,0,1):null,`${er.length+wf.length+ot.length}球`]]);
- $('gl').innerHTML=(G.length?G.slice(0,3).map(g=>g[1]):[op.length?`返せたのは<b>${mine.length}/${op.length}球</b>。はっきり良かったと言える数字は、今回はまだ出ていません。まずはここを増やすところからです。`:'球数が少ないので、まだ何とも言えません。']).map(t=>`<li>${t}</li>`).join('');
+  ['位置',op.length>=3&&mine.length>=5?grate(avg(op.map(o=>o.home)),2.2,.8):null,op.length>=3?f1(avg(op.map(o=>o.home)))+'mずれ':''],
+  ['ミス',mine.length>=5?clamp(1-(er.length+wf.length+ot.length)*1.5/mine.length,0,1):null,`${er.length+wf.length+ot.length}球`]]);
+ $('gl').innerHTML=(G.length?G.slice(0,3).map(g=>g[1]):[tgt.length?`取るはずの球を返せたのは<b>${tgt.length-gav.length}/${tgt.length}球</b>。はっきり良かったと言える数字は、今回はまだ出ていません。まずはここを増やすところからです。`:'球数が少ないので、まだ何とも言えません。']).map(t=>`<li>${t}</li>`).join('');
  keyPlays(Rs,me,all);
  xfer(T,Rs,mine);
  $('tl').innerHTML=(T.length?T.slice(0,3).map(t=>t[2]):[S.drill?'10本とも安定しています。一つ上のレベルで試してみましょう。':'一歩目も配球も安定しています。一つ上のレベルで試してみましょう。']).map(t=>`<li>${t}</li>`).join('');
