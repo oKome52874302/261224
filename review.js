@@ -42,15 +42,15 @@ function xfer(T,Rs,mine){
 const TODR=[[/逆に動/,'read'],[/反応が遅い|戻りきる/,'corner'],[/陣形/,'front'],[/届く球を見送|空振り/,'smash']];
 function todr(t){const b=$('todr'),k=t&&(TODR.find(a=>a[0].test(t))||[])[1];b.hidden=!k;if(k){b.textContent='「'+DR[k].t+'」を練習する';b.onclick=()=>{store.set('dr',drill=k);const m=md;md='p';start();md=m}}}
 // 採点。すでに測っている値だけから出す。0〜1に直してから重みをかける
-const GW={'返球':.2,'読み':.17,'配球':.16,'得点':.14,'一歩目':.13,'位置':.1,'ミス':.1};
+const GW={'返球':.26,'得点':.2,'読み':.16,'配球':.12,'一歩目':.1,'位置':.08,'ミス':.08};
 const grate=(v,lo,hi)=>v==null?null:clamp((v-lo)/(hi-lo),0,1);
 function grade(rows){
  const ok=rows.filter(a=>a[1]!=null);const box=$('grade');
  if(ok.length<2){box.hidden=true;return}
  let s=0,w=0;for(const a of ok){s+=a[1]*GW[a[0]];w+=GW[a[0]]}
- const t=Math.round(s/w*100);
+ const t=Math.round(Math.pow(clamp(s/w,0,1),1.35)*100);
  $('gv').innerHTML=t+'<small>点</small>';
- $('gt').textContent=t>=85?'文句なしの内容です。':t>=70?'かなり良い内容です。':t>=55?'悪くない内容です。':t>=40?'伸びしろの大きい内容です。':'まだこれからの内容です。';
+ $('gt').textContent=t>=85?'文句なしの内容です。':t>=70?'かなり良い内容です。':t>=50?'悪くない内容です。':t>=30?'伸びしろの大きい内容です。':'まだこれからの内容です。';
  $('gb').innerHTML=ok.map(a=>`<div class="gr${a[1]<.45?' low':''}"><span>${a[0]}</span><i><u style="width:${Math.round(a[1]*100)}%"></u></i><em>${a[2]}</em></div>`).join('');
  $('gn').textContent=`レベル${S.lvl+1}で測った${ok.length}項目から出した、このゲームの中での目安です。勝ち負けと、拾えた球の数も入ります。レベルや点数の違う試合とは比べられません。`;
  box.hidden=false}
@@ -110,13 +110,13 @@ function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`
  recSave(op,me,re,gd);{const b=$('lvup'),d=S.score[0]-S.score[1],up=S.drill?over()&&S.score[0]>=9:over()&&d>=S.goal*.6;b.hidden=!(up&&!S.net&&S.lvl<4);b.textContent=`レベル${S.lvl+2}に挑戦`;const L0=S;b.onclick=()=>{$('lv').children[L0.lvl+1].click();$('again').onclick()}}
  $('nums').innerHTML=[...(mine.length?[[`${mine.length}`,'自分が打った球']]:[]),[ar!=null?f2(ar)+'<small>秒</small>':'—','平均の一歩目（打たれてから）'],[me.length?`${gd}/${me.length}`:'—','有効な配球'],...(tk.length?[[`${tk.length-ea-la}/${tk.length}`,'ぴったりのタイミング']]:[]),S.drill?[me.length?f1(avg(me.map(o=>o.s.from.y)))+'<small>m</small>':'—','平均の打点の高さ']:[op.length?f1(avg(op.map(o=>o.home)))+'<small>m</small>':'—',S.dbl?'打たれた時の陣形とのずれ':'打たれた時のホームとのずれ']].map(a=>`<div><b class="n">${a[0]}</b><span>${a[1]}</span></div>`).join('');
 
- grade([['返球',back,tgt.length?`${tgt.length-gav.length}/${tgt.length}球`:''],
-  ['読み',rd,mv.length?`逃し ${wr.length+nog.length}/${mv.length}球`:''],
-  ['配球',me.length>=4?me.reduce((x,o)=>x+(o.e.tier==2?1:o.e.tier==1?.5:0),0)/me.length:null,`有効 ${gd}/${me.length}球`],
-  ['得点',pts,S.drill?`${S.score[0]}/${Rs.length}本`:S.score.join('-')],
-  ['一歩目',grate(ar,.55,.30),ar==null?'':f2(ar)+'秒'],
-  ['位置',op.length>=3&&mine.length>=5?grate(avg(op.map(o=>o.home)),2.2,.8):null,op.length>=3?f1(avg(op.map(o=>o.home)))+'mずれ':''],
-  ['ミス',mine.length>=5?clamp(1-(er.length+wf.length+ot.length)*1.5/mine.length,0,1):null,`${er.length+wf.length+ot.length}球`]]);
+ grade([['返球',grate(back,.45,1),tgt.length?`${tgt.length-gav.length}/${tgt.length}球`:''],
+  ['読み',grate(rd,.4,1),mv.length?`逃し ${wr.length+nog.length}/${mv.length}球`:''],
+  ['配球',me.length>=4?grate(me.reduce((x,o)=>x+(o.e.tier==2?1:o.e.tier==1?.5:0),0)/me.length,.2,.8):null,`有効 ${gd}/${me.length}球`],
+  ['得点',grate(pts,.2,.8),S.drill?`${S.score[0]}/${Rs.length}本`:S.score.join('-')],
+  ['一歩目',grate(ar,.50,.25),ar==null?'':f2(ar)+'秒'],
+  ['位置',op.length>=3&&mine.length>=5?grate(avg(op.map(o=>o.home)),1.9,.7):null,op.length>=3?f1(avg(op.map(o=>o.home)))+'mずれ':''],
+  ['ミス',mine.length>=5?clamp(1-(er.length+wf.length+ot.length)*2/mine.length,0,1):null,`${er.length+wf.length+ot.length}球`]]);
  $('gl').innerHTML=(G.length?G.slice(0,3).map(g=>g[1]):[tgt.length?`取るはずの球を返せたのは<b>${tgt.length-gav.length}/${tgt.length}球</b>。はっきり良かったと言える数字は、今回はまだ出ていません。まずはここを増やすところからです。`:'球数が少ないので、まだ何とも言えません。']).map(t=>`<li>${t}</li>`).join('');
  keyPlays(Rs,me,all);
  xfer(T,Rs,mine);
