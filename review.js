@@ -142,8 +142,37 @@ function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`
 function pick(i,j){const R=S.rallies[i];if(j==null){j=R.shots.length-1;}
  const o=R.st[j],s=o.s;RV={i,j,R,o,a:Math.max(R.snaps[0].t,s.t-.7),b:Math.min(o.end+.25,R.snaps[R.snaps.length-1].t),t:s.t,play:false};
  [...$('rl').children].forEach((b,q)=>b.setAttribute('aria-pressed',q==i));$('sn').textContent=`${j+1}/${R.shots.length}球目　${s.by?S.tag?.os[s.who]||'相手':s.who?S.tag?.m||'パートナー':'あなた'}の${NAME[s.kind]}`;$('pv').disabled=j==0;$('nx').disabled=j==R.shots.length-1;$('pv').style.opacity=j?1:.4;$('nx').style.opacity=j<R.shots.length-1?1:.4;$('rp').textContent='再生';
- $('map').innerHTML=mapSvg(o);$('say').innerHTML=text(o,R)}
-function text(o,R){const s=o.s,c=course(s),p=[];const last=!o.nx?`<p><b>${S.drill?'結果':'このラリーの結果'}：</b>${S.drill?(R.win?'失敗':'成功'):R.win?'失点':'得点'}${S.drill&&!R.win?'':`（${R.why}）`}</p>`:'';
+ $('map').innerHTML=mapSvg(o);$('say').innerHTML=text(o,R);
+ const gb=$('say').querySelector('[data-go]');
+ if(gb)gb.onclick=()=>{const[a,c]=gb.dataset.go.split('-').map(Number);pick(a,c);setTop(true);RV.t=RV.a;RV.play=true;$('rp').textContent='停止'}}
+// 失点の起点。自分の球のうち、おすすめとの差が大きく、終盤に近いものを選ぶ
+function blame(R){
+ const my=R.st.filter(o=>o.s.by==0&&!o.s.who&&o.a),lastI=R.shots.length-1;
+ let best=null;
+ for(const o of my){const gap=o.b.score-o.a.score;if(gap<8)continue;
+  const nx=o.nx,hard=nx&&nx.by==1&&/^(smash|drive|push)$/.test(nx.kind);
+  const sc=gap*(.6+.4*(lastI?o.ji/lastI:1))+(hard?10:0);
+  if(!best||sc>best.sc)best={o,sc,gap,hard}}
+ return best}
+function blameHtml(R){
+ const L=R.st[R.shots.length-1],tag=S.drill?'失敗':'失点';
+ const mineErr=/(が)(アウト|ネット)$/.test(R.why||'')&&!/^(相手|パートナー)/.test(R.why);
+ const my=R.st.filter(o=>o.s.by==0&&!o.s.who&&o.a),b=blame(R);
+ let h='',go='';
+ if(mineErr)h+=`直接の原因は、最後の${R.shots.length}球目のミスです。`;
+ if(b&&!(mineErr&&b.o.ji==R.shots.length-1)){const a=b.o.a,m=minus(a);
+  h+=`${mineErr?'ただ、その前の':'きっかけは'}<b>${b.o.ji+1}球目の${lab(a)}</b>${mineErr?'も効いています':'です'}。${lab(b.o.b)}なら${b.o.b.score}点のところ、この球は${a.score}点。${m.length?m[0]+'のが弱点でした。':''}${b.hard?'この後、相手に強い球を打たれています。':''}`;
+  go=`<button data-go="${b.o.ri}-${b.o.ji}">その球を見る</button>`}
+ else if(!my.length)h+='あなたが打ち返す前に終わったラリーです。';
+ else if(!mineErr)h+='配球に、はっきり悪いものは見つかりません。';
+ if(!mineErr&&L&&L.s.by==1){const x=[];
+  if(L.home>1.3)x.push(`打たれた瞬間、${S.dbl?'陣形':'ホーム'}から${f1(L.home)}m離れていました`);
+  if(L.wrong)x.push('一歩目が逆方向でした');
+  else if(L.re==null&&L.need>.35)x.push('その方向へ動き出せていません');
+  else if(L.re>.45)x.push(`一歩目が${f2(L.re)}秒と遅れました`);
+  if(x.length)h+=x.join('。')+'。'}
+ return `<p class="bl"><b>この${tag}の起点：</b>${h||'はっきりした原因は見つかりません。相手の球が良かった場面です。'}${go}</p>`}
+function text(o,R){const s=o.s,c=course(s),p=[];const last=!o.nx?`<p><b>${S.drill?'結果':'このラリーの結果'}：</b>${S.drill?(R.win?'失敗':'成功'):R.win?'失点':'得点'}${S.drill&&!R.win?'':`（${R.why}）`}</p>`+(R.win==1?blameHtml(R):''):'';
  if(s.by==1){const y=Math.round(Math.abs(o.yaw)),t=Math.round(o.pit),dir=y<7?'ほぼ正面':`あなたから見て${o.yaw>0?'右':'左'}へ${y}°`;
   const why={clear:`面が上へ${t}°開き、振りも大きいので奥へ伸びる球です。`,lob:`下から面を上へ${t}°向けて大きく振っているので、奥へ上がる球です。`,smash:`高い打点から面が${t<0?'下へ'+-t+'°':'ほぼ水平'}、振りも速いので強打です。`,drop:`面は${t<0?'下へ'+-t+'°':'上へ'+t+'°'}で強打に似ていますが、振りが小さいのでドロップです。`,net:`ネット際で振りがほとんどないので、手前に落とす球です。`,block:'後ろの低い打点で振りが小さいので、手前に短く返す球です。',drive:`体の横の打点で面が${Math.abs(t)<8?'ほぼ水平':'上へ'+t+'°'}なので、低く速い球です。`,push:'ネット近くの高い打点なので、押し込んでくる球です。',slong:`面が上へ${t}°、振りも大きいのでロングです。`,sshort:'振りが小さいのでショートです。'}[s.kind];
   p.push(`<h3>ラケットの角度から、${c}の${NAME[s.kind]}でした</h3><p>面の左右は<b>${dir}</b>、打点の高さは<b>${f1(s.from.y)}m</b>。${why}落下点は${area(s.land.x,s.land.z)}です。</p>`);
