@@ -54,20 +54,35 @@ function grade(rows){
  $('gb').innerHTML=ok.map(a=>`<div class="gr${a[1]<.45?' low':''}"><span>${a[0]}</span><i><u style="width:${Math.round(a[1]*100)}%"></u></i><em>${a[2]}</em></div>`).join('');
  $('gn').textContent=`レベル${S.lvl+1}で測った${ok.length}項目から出した、このゲームの中での目安です。勝ち負けと、拾えた球の数も入ります。レベルや点数の違う試合とは比べられません。`;
  box.hidden=false}
-// 重要な場面。良かった球、もったいなかった球、一番長いラリー
-function keyPlays(Rs,me,all){
- const K=[],add=(t,d,o)=>{if(o&&!K.some(k=>k[2]==o.ri&&k[3]==o.ji))K.push([t,d,o.ri,o.ji])};
- const pt=me.filter(o=>o.good&&!o.nx&&Rs[o.ri].win==0);
- add('決めた球',pt.length?'有効な配球で取った点':'',pt[pt.length-1]||me.filter(o=>o.good).pop());
- const bad=me.filter(o=>o.e&&o.e.tier==0&&Rs[o.ri].win==1);
- add('もったいない球','別の狙いが有効だった',bad[0]);
- let L=null;for(const R of Rs)if(!L||R.shots.length>L.shots.length)L=R;
- if(L&&L.shots.length>=4)add('一番長いラリー',L.shots.length+'球',L.st[L.shots.length-1]);
- const wr=all.filter(o=>o.wrong);add('逆を突かれた球','一歩目が逆',wr[0]);
- const box=$('key');
- if(!K.length){box.innerHTML='';return}
- box.innerHTML=K.map(k=>`<button><b>${k[0]}</b>${k[1]||''}</button>`).join('');
- [...box.children].forEach((b,i)=>b.onclick=()=>{const k=K[i];pick(k[2],k[3]);setTop(true);RV.t=RV.a;RV.play=true;$('rp').textContent='停止';$('rev').scrollTop=Math.max(0,$('rr').offsetTop-10)})}
+// 良かったプレー／いまひとつだったプレー。1球ずつの判定から選び、理由を1行で添える
+function plays(Rs,me,all,op){
+ const G=[],B=[],nm=o=>`${S.drill?o.ri+1+'本目':o.ri+1+'ラリー目'}の${o.ji+1}球目　${o.s.by?'相手の'+NAME[o.s.kind]:'あなたの'+NAME[o.s.kind]}`;
+ const push=(a,w,o,t)=>{if(o)a.push([w,o,t])};
+ for(const o of me){const R=Rs[o.ri],win=!o.nx&&R.win==0;
+  if(o.good){const p=plus(o.a);
+   push(G,3+(win?2:0)+(o.a.score-70)/20,o,`${o.e.scene}の場面で${lab(o.a)}（${o.a.score}点）。${p.length?p.join('、')+'狙いでした。':'弱点の少ない配球でした。'}${win?'この球で得点。':''}`)}
+  else if(o.e&&o.e.tier==0){const m=minus(o.a),lost=!o.nx&&R.win==1;
+   push(B,2+(lost?2:0)+(o.b.score-o.a.score)/15,o,`${lab(o.a)}（${o.a.score}点）より、${lab(o.b)}（${o.b.score}点）の方が有効でした。${m.length?m[0]+'のが弱点です。':''}${lost?'この球の後に失点。':''}`)}}
+ for(const o of op){const R=Rs[o.ri];
+  if(o.nx&&o.need>1.2&&o.re!=null&&o.re<.35)
+   push(G,2.5+o.need*.6,o,`${area(o.s.land.x,o.s.land.z)}へ${f1(o.need)}m動く必要がある球に、${f2(o.re)}秒で反応して返しました。`);
+  if(o.wrong)push(B,2.4+(o.lost?1.5:0),o,`一歩目が逆方向でした。面の向きが決まる前に動き出しています。${o.lost?'この球を落として失点。':''}`);
+  else if(o.lost&&o.s.whiff)push(B,3,o,o.s.whiff.er==null?'空振り。球に届かない位置で振っていました。':`${f2(Math.abs(o.s.whiff.er))}秒${o.s.whiff.er<0?'早く':'遅く'}振って空振りでした。`);
+  else if(o.lost&&o.s.near&&!o.out)push(B,3.2,o,'届く位置にいたのに、打っていません。');
+  else if(o.lost&&o.re==null&&o.need>.35)push(B,2.6,o,`届くには${f1(o.need)}mの移動が必要でしたが、その方向へ動き出せていません。`);
+  if(o.out&&o.nx&&!o.nx.who)push(B,2,o,'見送ればアウトだった球を打っています。奥のラインとの距離を、立ち位置で覚えましょう。')}
+ for(const R of Rs){const o=R.st[R.shots.length-1];
+  if(R.win==1&&/(が)(アウト|ネット)$/.test(R.why||'')&&!/^(相手|パートナー)/.test(R.why)&&o.s.by==0)
+   push(B,2.2,o,`${R.why}で失点。体から遠い打点や低い打点ほど、球はぶれます。`);
+  if(R.win==0&&R.shots.length>=7)push(G,1.8+R.shots.length*.1,o,`${R.shots.length}球のラリーを競り勝ちました。`)}
+ const pickTop=a=>{a.sort((x,y)=>y[0]-x[0]);const out=[],seen=new Set();
+  for(const q of a){const k=q[1].ri+'-'+q[1].ji;if(seen.has(k))continue;seen.add(k);out.push(q);if(out.length==3)break}return out};
+ const g=pickTop(G),b=pickTop(B),box=$('key');
+ const sec=(t,a,c,em)=>`<h4>${t}</h4>`+(a.length?a.map(q=>`<button class="${c}"><b>${nm(q[1])}</b>${q[2]}</button>`).join(''):`<p>${em}</p>`);
+ box.innerHTML=sec('良かったプレー',g,'g','今回は、はっきり良かったと言える球は見つかりませんでした。')
+  +sec('いまひとつだったプレー',b,'b','大きく崩れた球はありませんでした。');
+ const L=[...g,...b];
+ [...box.querySelectorAll('button')].forEach((btn,i)=>btn.onclick=()=>{const o=L[i][1];pick(o.ri,o.ji);setTop(true);RV.t=RV.a;RV.play=true;$('rp').textContent='停止';$('rev').scrollTop=Math.max(0,$('rr').offsetTop-10)})}
 function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`もう${DN}本`:'もう一試合';$('toh').textContent='設定を変える';netRev();todr(null);const Rs=S.rallies;Rs.forEach((R,i)=>{R.st=R.shots.map((_,j)=>study(R,j));R.st.forEach((o,j)=>{o.ri=i;o.ji=j})});
  const all=Rs.flatMap(R=>R.st),mine=all.filter(o=>o.s.by==0&&!o.s.who),op=all.filter(o=>o.s.by==1&&!o.net),me=all.filter(o=>o.a),re=op.filter(o=>o.re!=null&&!o.wrong),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
  const ar=avg(re.map(o=>o.re)),gd=me.filter(o=>o.good).length,far=op.filter(o=>o.home>1.3&&!/^s(long|short)/.test(o.s.kind)),lose=Rs.filter(R=>R.win==1);
@@ -118,7 +133,7 @@ function openReview(){$('again').disabled=false;$('again').textContent=S.drill?`
   ['位置',op.length>=3&&mine.length>=5?grate(avg(op.map(o=>o.home)),1.9,.7):null,op.length>=3?f1(avg(op.map(o=>o.home)))+'mずれ':''],
   ['ミス',mine.length>=5?clamp(1-(er.length+wf.length+ot.length)*2/mine.length,0,1):null,`${er.length+wf.length+ot.length}球`]]);
  $('gl').innerHTML=(G.length?G.slice(0,3).map(g=>g[1]):[tgt.length?`取るはずの球を返せたのは<b>${tgt.length-gav.length}/${tgt.length}球</b>。はっきり良かったと言える数字は、今回はまだ出ていません。まずはここを増やすところからです。`:'球数が少ないので、まだ何とも言えません。']).map(t=>`<li>${t}</li>`).join('');
- keyPlays(Rs,me,all);
+ plays(Rs,me,all,op);
  xfer(T,Rs,mine);
  $('tl').innerHTML=(T.length?T.slice(0,3).map(t=>t[2]):[S.drill?'10本とも安定しています。一つ上のレベルで試してみましょう。':'一歩目も配球も安定しています。一つ上のレベルで試してみましょう。']).map(t=>`<li>${t}</li>`).join('');
  $('rl').innerHTML=Rs.map((R,i)=>`<button class="${R.win?'lose':''}">${S.drill?(R.win?'失敗':'成功'):R.win?'失点':'得点'}<br><span class="n" style="font-size:20px">${S.drill?i+1:R.score.join('-')}</span></button>`).join('');
