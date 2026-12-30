@@ -53,4 +53,4 @@ function tutStep(){const s=S,D=s.drill,q=s.rallies[s.rallies.length-1];
 function tutTick(){const s=S,T=TUT[s.drill.i];mark.visible=s.ph=='move';if(s.ph!='move')return;mark.position.set(T.go[0],.02,T.go[1]);mark.scale.setScalar(1+.08*Math.sin(s.t*6));if(hyp(s.p.x-T.go[0],s.p.z-T.go[1])<.55){s.drill.i++;s.drill.miss=0;hitSnd(.3);tutStep()}}
 function tutEnd(){mark.visible=false;store.set('tut',1);show('home');tutUi();ost('');$('tutm').hidden=false}
 function tutStart(){const m=md;md='p';drill='tut';dbl=false;try{actx=actx||new(window.AudioContext||webkitAudioContext)();actx.resume()}catch{}const t=tm;tm='auto';S=null;inp.x=inp.z=0;newMatch({lv:0,pt:5,srv:1,drill:'tut'});S.back={md:m,tm:t};show('play')}
-const tutUi=()=>{const n=!store.get('tut',0);$('btut').classList.toggle('new',n);$('btut').textContent=n?'初めての人は、1分の操作ガイドから':'操作ガイドをもう一度'};
+const tutUi=()=>{const n=!store.get('tut',0);$('btut').classList.toggle('new',n);document.body.classList.toggle('fr',n);$('btut').textContent=n?'初めての人は、1分の操作ガイドから':'操作ガイドをもう一度'};
