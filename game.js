@@ -55,12 +55,49 @@ function planOpp(){if(S.net)return;if(S.drill){S.plan=null;return}const s=S,firs
  for(const b of first?[s.recv]:s.os){const it=intercept(s.pts,b,-1,L.v,L.react);if(!it)continue;const sc=(it.ok?0:-5)-dist(b,it);if(!best||sc>best.sc)best={sc,b,it}}
  if(!best)return;s.o=best.b;s.plan=mkPlan(best.b,-1,best.it,goesOut()&&Math.random()<L.leave)}
 // 相手の球を自分とパートナーのどちらが取るか
-function planMate(){if(S.net)return;const s=S,R=s.R.shots[s.R.shots.length-1];R.mine=true;if(!s.dbl)return;s.mp=null;const first=s.R.shots.length==1,a=intercept(s.pts,s.p,1,PV,.25),b=intercept(s.pts,s.m,1,L.v,L.react);
- const mate=first?s.recv==s.m:!!b&&(!a||(b.ok&&!a.ok)||(b.ok==a.ok&&dist(s.m,b)+.3<dist(s.p,a)));
- R.mine=!mate;if(mate&&b)s.mp=mkPlan(s.m,1,b,goesOut()&&Math.random()<.85);if(!first)s.call={t:s.t+Math.min(.22,L.react)*L.ts,x:mate?'まかせて！':'お願い！'}}
+var SVFLUB=.08, DESPB=.18; // サーブを外す確率／パートナーが無理に拾いにいく確率の下限
+// 同じ球種が続いた回数。ネット前の打ち合いが延々と続くのを止めるのに使う
+const netRun=()=>{const a=S.R.shots;let n=0;for(let i=a.length-1;i>=0&&/^(net|block)$/.test(a[i].kind);i--)n++;return n};
+// 担当は陣形で決まる。攻めの前後なら深さ、守りの左右なら左右で分ける
+function owner(ref){const s=S;
+ if(s.att[0]){const iFront=s.p.z<s.m.z;return(Math.abs(ref.z)<3.3)==iFront?0:1}
+ const iLeft=s.p.x<s.m.x;return(ref.x<0)==iLeft?0:1}
+function planMate(){if(S.net)return;const s=S,R=s.R.shots[s.R.shots.length-1];R.mine=true;if(!s.dbl)return;s.mp=null;
+ const a=intercept(s.pts,s.p,1,PV,.25),b=intercept(s.pts,s.m,1,L.v,L.react);
+ if(s.R.shots.length==1){const mt=s.recv==s.m;R.mine=!mt;if(mt&&b)s.mp=mkPlan(s.m,1,b,goesOut()&&Math.random()<.85);return}
+ // 二人の真ん中から、同じ速さ・同じ反応で見た落下点。ここを基準にすると、
+ // プレイヤーとAIの能力差で担当が入れ替わらない
+ const ref=intercept(s.pts,{x:(s.p.x+s.m.x)/2,z:(s.p.z+s.m.z)/2},1,5,.25)||b||a;
+ let mate=false,dp=9,dm=9;
+ if(ref){dp=dist(s.p,ref);dm=dist(s.m,ref);mate=owner(ref)==1;
+  if(mate&&dp+.7<dm)mate=false;else if(!mate&&dm+.7<dp)mate=true}
+ // 担当が届かない球は、もう一方が近い時だけ出る。
+ // 能力差だけで担当が入れ替わらないよう、距離の条件を必ず付ける
+ if(mate&&!(b&&b.ok)&&a&&a.ok&&dp<dm)mate=false;
+ else if(!mate&&!(a&&a.ok)&&b&&b.ok&&dm<dp)mate=true;
+ R.mine=!mate;
+ if(mate&&b)s.mp=mkPlan(s.m,1,b,goesOut()&&Math.random()<.85);
+ else if(!mate&&ref&&dp>2.2&&!goesOut()&&Math.random()<DESPB+s.lvl*.08){
+  // 自分の球でも、遠くて間に合わなかった時はパートナーが無理にでも拾いにいく。
+  // 自分が打つはずだった時刻より後ろで迎えるので、自分が打てた時は出番がない
+  const c=intercept(s.pts,s.m,1,L.v*1.35,Math.max(.1,L.react*.5),a?a.t+.06:0);
+  if(c&&dist(s.m,c)<3.4){s.mp=mkPlan(s.m,1,c,false);s.mp.desp=true}}
+ s.call={t:s.t+Math.min(.22,L.react)*L.ts,x:mate?'まかせて！':'お願い！'}}
 function decide(pl){const s=S,P=pl.P,g=pl.g,b=pl.who,at={x:P.x,y:P.y,z:P.z},no=g<0?L.noise:.55;if(pl.fix)pl.c=pl.fix;else if(pl.serve)pl.c=serveShot(at,Math.random()<(s.dbl?.25:.45)?0:2,Math.round(rnd()*1.4),-g,g*s.side);
- else{const df=g<0?(s.m?[s.p,s.m]:[s.p]):s.os,o=options(at,df,-g,g<0?PV*.85:L.v,g<0?.28:L.react,b),mix=s.dbl?{clear:.35,lob:.4,drive:.3,block:.2,smash:.35,push:.2}:{clear:.75,lob:.4,drive:.15,block:.1};for(const a of o)a.r.score+=(mix[a.kind]||0)*Math.random()*1.3;o.sort((a,b)=>b.r.score-a.r.score);const T=g<0?L.temp:.2,w=o.map(a=>Math.exp((a.r.score-o[0].r.score)/T));let r=Math.random()*w.reduce((a,b)=>a+b);let i=0;while(i<8&&(r-=w[i])>0)i++;pl.c=o[i]}
- const stretch=pl.serve?0:Math.max(0,hyp(pl.dx-b.x,pl.dz-b.z)-.3);pl.v=jitter(pl.c.v,(pl.serve?.35:1)*no*(.7+stretch*.6+Math.max(0,.8-P.y)*.6));if((g>0||pl.fix)&&!clears(at,pl.v))pl.v=pl.c.v;if(pl.fix){const e=path(at,pl.v).pop();if(!isIn(e.x,e.z))pl.v=pl.c.v}const m=hyp(pl.v.vx,pl.v.vy,pl.v.vz);pl.n=[pl.v.vx/m,pl.v.vy/m,pl.v.vz/m]}
+ else{const df=g<0?(s.m?[s.p,s.m]:[s.p]):s.os,o=options(at,df,-g,g<0?PV*.85:L.v,g<0?.28:L.react,b),mix=s.dbl?{clear:.35,lob:.4,drive:.3,block:.2,smash:.35,push:.2}:{clear:.75,lob:.4,drive:.15,block:.1};
+  const nr=netRun();if(pl.desp){mix.lob=(mix.lob||0)+.9;mix.block=(mix.block||0)+.6;mix.smash=-1;mix.drop=-.6}
+  for(const a of o){a.r.score+=(mix[a.kind]||0)*Math.random()*1.3;
+   // ネット前の打ち合いは、現実には何本も続かない。続くほど選びにくくする
+   if(a.kind=='net'){a.r.score-=nr*.35;
+    if(a.col&&Math.sign(a.tx)!=Math.sign(at.x)&&Math.abs(at.x)>.6)a.r.score-=.55+nr*.25}
+   else if(nr>=2&&/^(lob|clear|push|drive)$/.test(a.kind))a.r.score+=.4}
+  o.sort((a,b)=>b.r.score-a.r.score);const T=g<0?L.temp:.2,w=o.map(a=>Math.exp((a.r.score-o[0].r.score)/T));let r=Math.random()*w.reduce((a,b)=>a+b);let i=0;while(i<8&&(r-=w[i])>0)i++;pl.c=o[i]}
+ const stretch=pl.serve?0:Math.max(0,hyp(pl.dx-b.x,pl.dz-b.z)-.3);
+ const flub=pl.serve&&!s.drill&&Math.random()<SVFLUB; // たまにサーブを外す
+ pl.v=jitter(pl.c.v,(pl.serve?.35:1)*no*(.7+stretch*.6+Math.max(0,.8-P.y)*.6)*(pl.desp?1.5:1));
+ // 外す時は、狙い自体を短すぎる（ネット）か長すぎる（ライン外）所に置く
+ if(flub){const c=pl.c,tz=c.tz*(Math.random()<.5?.42:1.2),w=solve(at,c.tx,tz,c.kind);if(w)pl.v=jitter(w,.2)}
+ if((g>0||pl.fix)&&!clears(at,pl.v)&&!flub)pl.v=pl.c.v;if(pl.fix){const e=path(at,pl.v).pop();if(!isIn(e.x,e.z))pl.v=pl.c.v}const m=hyp(pl.v.vx,pl.v.vy,pl.v.vz);pl.n=[pl.v.vx/m,pl.v.vy/m,pl.v.vz/m]}
 function award(w,why){const s=S;if(s.ph=='end')return;s.ph='end';s.phT=s.t+(s.drill?.9:1.7)*L.ts;s.live=false;s.nt=0;s.call=null;s.rg=-1;s.q=null;s.R.end=s.t;s.R.win=w;s.R.why=why;s.score[w]++;if(w==s.srv)s.pos[w]=1-s.pos[w];s.srv=w;s.R.score=[...s.score];s.rallies.push(s.R);if(s.net)netState();hud();say(s.drill?(w==0?'成功':'失敗'):w==0?'ポイント':'失点',s.drill&&w==0?'':why)}
 // 判定の言葉。w=取った側, code=理由
 function rule(w,code){const R=S.R,l=R.shots[R.shots.length-1],h=S.last,nm=(l.who&&!l.by?'パートナーの':'')+NAME[l.kind];award(w,S.drill?drillWhy(h,code):code=='net'?(h==0?nm+'がネット':'相手がネット'):code=='serve'?'サーブがコート外':code=='in'?(h==0?'相手が届かない':S.dbl?(l.mine?'あなたの球が落ちた':'パートナーが届かない'):'シャトルが床に落ちた'):h==0?nm+'がアウト':'相手がアウト')}
