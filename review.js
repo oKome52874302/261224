@@ -144,6 +144,15 @@ function pick(i,j){const R=S.rallies[i];if(j==null){j=R.shots.length-1;}
  const o=R.st[j],s=o.s;RV={i,j,R,o,a:Math.max(R.snaps[0].t,s.t-.7),b:Math.min(o.end+.25,R.snaps[R.snaps.length-1].t),t:s.t,play:false};
  [...$('rl').children].forEach((b,q)=>b.setAttribute('aria-pressed',q==i));$('sn').textContent=`${j+1}/${R.shots.length}球目　${s.by?S.tag?.os[s.who]||'相手':s.who?S.tag?.m||'パートナー':'あなた'}の${NAME[s.kind]}`;$('pv').disabled=j==0;$('nx').disabled=j==R.shots.length-1;$('pv').style.opacity=j?1:.4;$('nx').style.opacity=j<R.shots.length-1?1:.4;$('rp').textContent='再生';
  $('map').innerHTML=mapSvg(o);$('say').innerHTML=text(o,R);
+ // おすすめの球の軌道。打った直後までを、実際の球と並べて見せる
+ GHP=null;GHT=s.t;
+ if(s.by==0&&!s.who&&o.a&&o.b&&o.b!==o.a&&o.b.v){try{GHP=path(s.from,o.b.v)}catch(e){GHP=null}}
+ $('rif').hidden=!GHP;
+ if(GHP){const b=o.b,d=b.need==null?null:Math.round(b.need*10)/10;
+  $('ifn').innerHTML=`金色が<b>${lab(b)}</b>（${b.score}点）。`
+   +(!b.reach?'相手は間に合いません。':d>=2?`相手はここから${d}m動かないと届きません。`:d>=.8?`相手はここから${d}m動く必要があります。`:'相手はあまり動かずに取れますが、返しにくい球です。')
+   +`<span class="note">打った直後までの予測です。この先どうなったかは分かりません。</span>`}
+ setIf(RVIF);
  const gb=$('say').querySelector('[data-go]');
  if(gb)gb.onclick=()=>{const[a,c]=gb.dataset.go.split('-').map(Number);pick(a,c);setTop(true);RV.t=RV.a;RV.play=true;$('rp').textContent='停止'}}
 // 失点の起点。自分の球のうち、おすすめとの差が大きく、終盤に近いものを選ぶ
@@ -203,9 +212,15 @@ function mapSvg(o){const s=o.s,X=v=>v*100,l=(a,b,c,d)=>`<path d="M${X(a)} ${X(b)
 let RVTOP=false;
 const setTop=v=>{RVTOP=v;$('rtop').setAttribute('aria-pressed',v)};
 $('rtop').onclick=()=>setTop(!RVTOP);
+// 「おすすめの球だったら」を、実際の球と並べて出す
+let RVIF=false,GHP=null,GHT=0;
+const setIf=v=>{RVIF=v&&!!GHP;$('rif').setAttribute('aria-pressed',RVIF);$('ifn').hidden=!RVIF};
+$('rif').onclick=()=>setIf(!RVIF);
 function revFrame(dt){const r=RV;if(!r)return;if(r.play){r.t+=dt*.5*LV[S.lvl].ts;if(r.t>=r.b){r.t=r.b;r.play=false;$('rp').textContent='再生'}}
  if(document.activeElement!==$('ss')||r.play)$('ss').value=(r.t-r.a)/(r.b-r.a)*1000;
- const q=r.R.snaps;let i=Math.round((r.t-q[0].t)/(DT*2));i=clamp(i,0,q.length-1);draw(q[i],r.o.s.by==1&&r.t>r.o.s.t-.12&&r.t<r.o.s.t+.12,RVTOP)}
+ const q=r.R.snaps;let i=Math.round((r.t-q[0].t)/(DT*2));i=clamp(i,0,q.length-1);
+ ghostShow(RVIF&&GHP?GHP:null,r.t-GHT);
+ draw(q[i],r.o.s.by==1&&r.t>r.o.s.t-.12&&r.t<r.o.s.t+.12,RVTOP)}
 $('rp').onclick=()=>{const r=RV;if(r.t>=r.b-.01)r.t=r.a;r.play=!r.play;$('rp').textContent=r.play?'停止':'再生'};
 $('ri').onclick=()=>{RV.t=RV.o.s.t;RV.play=false;$('rp').textContent='再生'};
 $('ss').oninput=e=>{RV.play=false;$('rp').textContent='再生';RV.t=RV.a+(RV.b-RV.a)*e.target.value/1000};
