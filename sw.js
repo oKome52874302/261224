@@ -1,7 +1,7 @@
 // オフラインでも遊べるようにする。
 // ファイルを更新したら、下の CACHE の番号を1つ上げる（例 court-2 → court-3）。
 // 番号を上げないと、前に遊んだ人の端末に古いファイルが残ることがある。
-const CACHE='court-8';
+const CACHE='court-9';
 const FILES=['./','./index.html','./manifest.webmanifest','./lib/three.min.js',
  './physics.js','./scene.js','./drill.js','./game.js','./config.js','./relay.js',
  './p2p.js','./net.js','./appraise.js','./record.js','./review.js',
