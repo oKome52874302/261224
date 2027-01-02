@@ -64,6 +64,20 @@ const aim=new T3.Group(),AIMM=new T3.MeshBasicMaterial({color:'#ff6a4d',transpar
  const c=add(new T3.ConeGeometry(.18,.36,18),AIMM,aim);c.rotation.x=Math.PI;c.position.y=.5;
  aim.userData.cone=c;r.renderOrder=c.renderOrder=4}
 aim.visible=false;scn.add(aim);
+// 「おすすめの球だったら」の比較用。実際の球と並べて、金色の球で出す
+const gho=new T3.Group(),GHC='#ffc531',ghm=o=>new T3.MeshBasicMaterial({color:GHC,transparent:true,opacity:o,depthWrite:false,depthTest:false});
+{const b=add(new T3.SphereGeometry(.075,14,10),ghm(.95),gho);b.renderOrder=6;gho.userData.ball=b;
+ gho.userData.trail=[...Array(11).keys()].map(i=>{const m=add(new T3.SphereGeometry(.052-.004*i,8,6),ghm(.5-.04*i),gho);m.renderOrder=6;return m});
+ const r=add(new T3.RingGeometry(.26,.4,32),ghm(.75),gho);r.rotation.x=-Math.PI/2;r.renderOrder=6;gho.userData.ring=r}
+gho.visible=false;scn.add(gho);
+const gAt=(pts,t)=>{if(t<=0)return pts[0];for(let i=1;i<pts.length;i++)if(pts[i].t>=t){const a=pts[i-1],b=pts[i],f=(t-a.t)/Math.max(1e-6,b.t-a.t);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f}}return pts[pts.length-1]};
+let ghoSet=false;
+function ghostShow(pts,t){if(!pts||!pts.length){gho.visible=false;return}
+ ghoSet=true;gho.visible=true;const u=gho.userData,p=gAt(pts,t);
+ u.ball.position.set(p.x,p.y,p.z);u.ball.visible=t>=0;
+ u.ball.scale.setScalar(clamp(cam.position.distanceTo(u.ball.position)*.22,.9,2.4));
+ u.trail.forEach((m,i)=>{const w=t-(i+1)*.03;m.visible=w>0;if(w>0){const q=gAt(pts,w);m.position.set(q.x,q.y,q.z);m.scale.copy(u.ball.scale)}});
+ const e=pts[pts.length-1];u.ring.position.set(e.x,.02,e.z)}
 scn.add(SH);{const c=add(new T3.ConeGeometry(.062,.13,14,1,true),new T3.MeshBasicMaterial({color:'#fff',side:2}),SH);c.rotation.x=Math.PI/2;c.position.z=-.06;const k=add(new T3.SphereGeometry(.03,12,8),new T3.MeshBasicMaterial({color:'#ffe9c2'}),SH);k.position.z=.03;const o=SO=add(new T3.ConeGeometry(.08,.17,14,1,true),new T3.MeshBasicMaterial({color:'#06191b',side:1}),SH);o.rotation.x=Math.PI/2;o.position.z=-.04}
 const ssd=blob(.13), trail=[...Array(12).keys()].map(i=>add(new T3.SphereGeometry(.045-.003*i,8,6),new T3.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.5-.038*i,depthWrite:false})));
 const RG=add(new T3.RingGeometry(.9,1,40),new T3.MeshBasicMaterial({color:'#ffe14d',transparent:true,opacity:.95,side:2,depthTest:false}));RG.visible=false;
@@ -89,4 +103,5 @@ function draw(s,ar,top){cam.position.set(s.px,1.62,s.pz+.1);cam.rotation.set(s.p
  // 振り返りの俯瞰。コート全体を上から見る
  MR.visible=!top;
  if(top){cam.position.set(0,10.2,7.4);cam.rotation.set(-.95,0,0);if(Math.abs(cam.fov-58)>.05){cam.fov=58;cam.updateProjectionMatrix()}}
+ if(!ghoSet)gho.visible=false;ghoSet=false; // 振り返り以外では比較の球を消す
  ren.render(scn,cam)}
